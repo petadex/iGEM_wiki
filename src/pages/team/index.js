@@ -368,7 +368,7 @@ const TeamPage = ({ data }) => {
   const sections = groupByLevel(shown)
 
   return (
-    <WikiLayout pagePath="/team/">
+    <WikiLayout pagePath="/team/" footerButton={{ bg: "#D7C099", text: "#1A1710" }}>
       <Backdrop ref={backdropRef} aria-hidden>
         <img src={BG_SRC} alt="" />
       </Backdrop>
@@ -600,6 +600,7 @@ const Section = styled.section`
 
 const SectionTitle = styled.h2`
   margin: 0 0 clamp(1.5rem, 3vw, 2.25rem);
+  text-align: center;
   color: ${HEADING};
   font-family: var(--font-display);
   font-weight: 800;

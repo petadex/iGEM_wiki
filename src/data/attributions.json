@@ -771,13 +771,20 @@
   {
     "id": "49",
     "section": "Current",
-    "name": "Muneer",
+    "name": "Noorine",
     "role": "Student",
     "rosterName": "Muneer",
     "tasks": [
-      "Other"
+      "Analysis", 
+      "Conceptualization", 
+      "Background Research", 
+      "Data Curation",
+      "Public Engagement", 
+      "Entrepreneurship", 
+      "Visualization", 
+      "Writing"
     ],
-    "specificTasks": "Background research and helped with general support of the project."
+    "specificTasks": "(1) Analysis - evaluated landfill leachate as a potential deployment vertical for plastic-degrading enzymes beyond WWTPs; (2) Conceptualization - envisioned the creative direction of the PetaBite wiki, including PETamon, merchandise and webpage design concepts, and developed ways to display subteam information; (3) Background Research - assessed the scientific feasibility of enzyme deployment in leachate, including its limitations and the regulatory barriers to entry; (4) Data Curation - scraped published literature to build the benchmark dataset used to train the machine learning models; (5) Public Engagement - interacted with audience members, collaborating organizations and external iGEM teams and UofT-affiliated clubs through social media, brainstormed interactive elements for the wiki, contacted potential judging candidates for the NA Mini Jamboree, photographed the UofT Microplastics Conference, and recorded material for the presentation video; (6) Entrepreneurship - developed business models, documented the competitor landscape for the leachate vertical, and researched additional bioremediation use-cases; (7) Visualization - designed part of the iGEM Toronto sponsorship information package, conference and competition presentations, illustrated the wiki homepage and subteam and non-subteam pages, produced the visual assets for the presentation video, designed part of the finalized catalogue of team apparel and PETamon trading cards; (8) Writing - wrote the leachate feasibility and market projection sections, homepage text, and the Outreach page."
   },
   {
     "id": "50",
@@ -848,19 +855,6 @@
       "Writing"
     ],
     "specificTasks": "(1) Analysis - embedded ~60,000 PETadex enzymes and projected them to 2D with UMAP for the PETadex Atlas on petadex.net; (2) Software - wrote the embedding and UMAP workflow for the Atlas and automated conversion of dry lab notebooks to wiki-ready Markdown with GitHub Actions; (3) Notebook/record keeping - ported all dry lab experiment records to the wiki through the automated notebook pipeline; (4) Wiki Coding - led integration of all dry lab members' work and notebooks into the wiki; (5) Visualization - built the PETadex Atlas data visualization and the dry lab poster presented at the UofT Microplastics Conference; (6) Writing - contributed to the PETadex manuscript."
-  },
-  {
-    "id": "55",
-    "section": "Current",
-    "name": "Rachel Chu",
-    "role": "Student",
-    "rosterName": "Rachel Chu",
-    "tasks": [
-      "Background Research",
-      "Entrepreneurship",
-      "Writing"
-    ],
-    "specificTasks": "(1) Background Research - researched regulatory challenges for using PETases in landfills, wastewater treatment, and filtration; (2) Entrepreneurship - helped prepare slides for pitch competitions; (3) Writing - wrote up regulatory findings for the wiki."
   },
   {
     "id": "56",
