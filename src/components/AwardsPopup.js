@@ -8,11 +8,10 @@ import PetamonParade from "./PetamonParade.js"
 import TrophyIcon from "./TrophyIcon.js"
 import styled, { keyframes } from "styled-components"
 
-// When it was last closed (ms since epoch). v2 stores a time, not a flag, so
-// anyone who closed the v1 popup sees it again once.
+// Kept in sessionStorage: closing it holds for the rest of the visit (this
+// tab), and every new visit opens with it again. Bump the version when the
+// awards change. (v1 lived in localStorage and kept it shut for good.)
 const STORAGE_KEY = "petabite-awards-dismissed-v2"
-// After closing it, the home page leaves it shut this long, then shows it again.
-const RESHOW_AFTER_MS = 24 * 60 * 60 * 1000
 
 /**
  * Every link in the popup opens in a new tab, so the popup stays open here
@@ -127,8 +126,7 @@ function runConfetti(canvas) {
 
 /**
  * Mounted once by the layout on every page. `autoOpen` (the home page only)
- * shows it unless it was closed within RESHOW_AFTER_MS; anywhere,
- * openAwards() shows it on demand.
+ * shows it once per visit; anywhere, openAwards() shows it on demand.
  */
 const AwardsPopup = ({ autoOpen = false }) => {
   const [open, setOpen] = useState(false)
@@ -146,23 +144,22 @@ const AwardsPopup = ({ autoOpen = false }) => {
     return () => window.removeEventListener(OPEN_EVENT, show)
   }, [])
 
-  // Decide after mount: localStorage does not exist while Gatsby builds.
+  // Decide after mount: sessionStorage does not exist while Gatsby builds.
   useEffect(() => {
     if (!autoOpen) return
     let dismissed = false
     try {
-      const at = Number(window.localStorage.getItem(STORAGE_KEY))
-      dismissed = at > 0 && Date.now() - at < RESHOW_AFTER_MS
+      dismissed = window.sessionStorage.getItem(STORAGE_KEY) === "1"
     } catch (err) {
       // Private browsing or blocked storage: show it, do not crash.
     }
     if (!dismissed) setOpen(true)
   }, [autoOpen])
 
-  /** Remember when it was seen, so it stays shut for RESHOW_AFTER_MS. */
+  /** Remember it was seen, so it stays shut for the rest of this visit. */
   const markSeen = () => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, String(Date.now()))
+      window.sessionStorage.setItem(STORAGE_KEY, "1")
     } catch (err) {
       // Nothing to do; it will simply show again on the next home visit.
     }
