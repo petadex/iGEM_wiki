@@ -8,7 +8,11 @@ import PetamonParade from "./PetamonParade.js"
 import TrophyIcon from "./TrophyIcon.js"
 import styled, { keyframes } from "styled-components"
 
-const STORAGE_KEY = "petabite-awards-dismissed-v1"
+// When it was last closed (ms since epoch). v2 stores a time, not a flag, so
+// anyone who closed the v1 popup sees it again once.
+const STORAGE_KEY = "petabite-awards-dismissed-v2"
+// After closing it, the home page leaves it shut this long, then shows it again.
+const RESHOW_AFTER_MS = 24 * 60 * 60 * 1000
 
 /**
  * Every link in the popup opens in a new tab, so the popup stays open here
@@ -123,7 +127,8 @@ function runConfetti(canvas) {
 
 /**
  * Mounted once by the layout on every page. `autoOpen` (the home page only)
- * shows it on a first visit; anywhere, openAwards() shows it on demand.
+ * shows it unless it was closed within RESHOW_AFTER_MS; anywhere,
+ * openAwards() shows it on demand.
  */
 const AwardsPopup = ({ autoOpen = false }) => {
   const [open, setOpen] = useState(false)
@@ -146,19 +151,20 @@ const AwardsPopup = ({ autoOpen = false }) => {
     if (!autoOpen) return
     let dismissed = false
     try {
-      dismissed = window.localStorage.getItem(STORAGE_KEY) === "1"
+      const at = Number(window.localStorage.getItem(STORAGE_KEY))
+      dismissed = at > 0 && Date.now() - at < RESHOW_AFTER_MS
     } catch (err) {
       // Private browsing or blocked storage: show it, do not crash.
     }
     if (!dismissed) setOpen(true)
   }, [autoOpen])
 
-  /** Remember it was seen, so it doesn't open by itself on the next visit. */
+  /** Remember when it was seen, so it stays shut for RESHOW_AFTER_MS. */
   const markSeen = () => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, "1")
+      window.localStorage.setItem(STORAGE_KEY, String(Date.now()))
     } catch (err) {
-      // Nothing to do; it will simply show again next visit.
+      // Nothing to do; it will simply show again on the next home visit.
     }
   }
 
