@@ -47,10 +47,21 @@ pages:
   # Install and build each have their own ten-minute job budget.
   timeout: 10 minutes
   cache:
-    <<: *installed_dependencies
-    policy: pull
+    - <<: *installed_dependencies
+      policy: pull
+    # The last successful build's Gatsby cache. Webpack bundling is most of the
+    # build (6-9 minutes from cold on this runner); with its persistent cache in
+    # .cache/webpack it only recompiles what changed. Gatsby discards .cache
+    # unless the public/ it built comes with it. Saved only from a build that
+    # succeeded, so a half-written cache is never restored.
+    - key: gatsby-build-node-20.19.0-v1
+      paths:
+        - .cache/
+        - public/
+      policy: pull-push
   script:
     - node scripts/ci-dependencies.mjs check
+    - node scripts/prune-pages-cache.mjs
     - npm run build:igem
     - node scripts/trim-pages-artifact.mjs
   artifacts:

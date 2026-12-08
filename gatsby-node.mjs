@@ -16,7 +16,7 @@ export function createSchemaCustomization({ actions }) {
 
 // Gatsby inlines small fonts into CSS, then repeats that CSS in every HTML
 // page. Emit shared font files instead to keep the Pages archive small.
-export function onCreateWebpackConfig({ stage, getConfig, actions }) {
+export function onCreateWebpackConfig({ stage, getConfig, actions, loaders }) {
   const config = getConfig()
   // Production source maps are removed from the Pages artifact anyway. Avoid
   // generating them during both webpack compilations on the limited runner.
@@ -57,6 +57,12 @@ export function onCreateWebpackConfig({ stage, getConfig, actions }) {
   config.resolve = {
     ...config.resolve,
     fallback: { ...config.resolve?.fallback, fs: false, path: false, crypto: false },
+  }
+  // The atlas map imports deck.gl lazily, in an effect, so it never runs while
+  // pages render to HTML; webpack would still compile all of it (and luma.gl,
+  // loaders.gl) into the HTML renderer. Stub it there to save build time.
+  if (stage === "build-html") {
+    config.module.rules.push({ test: /[\\/]node_modules[\\/]@(deck|luma|loaders)\.gl[\\/]/, use: loaders.null() })
   }
   actions.replaceWebpackConfig(config)
 }
