@@ -8,7 +8,10 @@ import PetamonParade from "./PetamonParade.js"
 import TrophyIcon from "./TrophyIcon.js"
 import styled, { keyframes } from "styled-components"
 
-const STORAGE_KEY = "petabite-awards-dismissed-v1"
+// Kept in sessionStorage: closing it holds for the rest of the visit (this
+// tab), and every new visit opens with it again. Bump the version when the
+// awards change. (v1 lived in localStorage and kept it shut for good.)
+const STORAGE_KEY = "petabite-awards-dismissed-v2"
 
 /**
  * Every link in the popup opens in a new tab, so the popup stays open here
@@ -123,7 +126,7 @@ function runConfetti(canvas) {
 
 /**
  * Mounted once by the layout on every page. `autoOpen` (the home page only)
- * shows it on a first visit; anywhere, openAwards() shows it on demand.
+ * shows it once per visit; anywhere, openAwards() shows it on demand.
  */
 const AwardsPopup = ({ autoOpen = false }) => {
   const [open, setOpen] = useState(false)
@@ -141,24 +144,24 @@ const AwardsPopup = ({ autoOpen = false }) => {
     return () => window.removeEventListener(OPEN_EVENT, show)
   }, [])
 
-  // Decide after mount: localStorage does not exist while Gatsby builds.
+  // Decide after mount: sessionStorage does not exist while Gatsby builds.
   useEffect(() => {
     if (!autoOpen) return
     let dismissed = false
     try {
-      dismissed = window.localStorage.getItem(STORAGE_KEY) === "1"
+      dismissed = window.sessionStorage.getItem(STORAGE_KEY) === "1"
     } catch (err) {
       // Private browsing or blocked storage: show it, do not crash.
     }
     if (!dismissed) setOpen(true)
   }, [autoOpen])
 
-  /** Remember it was seen, so it doesn't open by itself on the next visit. */
+  /** Remember it was seen, so it stays shut for the rest of this visit. */
   const markSeen = () => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, "1")
+      window.sessionStorage.setItem(STORAGE_KEY, "1")
     } catch (err) {
-      // Nothing to do; it will simply show again next visit.
+      // Nothing to do; it will simply show again on the next home visit.
     }
   }
 
