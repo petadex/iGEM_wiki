@@ -3,22 +3,25 @@
 
 import React, { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { Link } from "gatsby"
 import styled, { keyframes } from "styled-components"
 
 const STORAGE_KEY = "petabite-awards-dismissed-v1"
+// How long each photo stays up before the carousel fades to the next one.
+const SLIDE_MS = 5000
 
 
 const AWARDS = [
   { icon: "🏆", label: "Top 10 Overgraduate Project"},
-  { icon: "💻", label: "Best Model"},
+  { icon: "💻", label: "Best Model", href: "/dry-lab/model/" },
   { icon: "🥇", label: "Gold Medal: Excellence in Synthetic Biology"},
 ]
 
 const NOMINATIONS = [
-  "Best Hardware",
-  "Best Wiki",
-  "Best Entrepreneurship",
-  "Best Bioremediation Project",
+  { label: "Best Hardware", href: "/hardware/overview/" },
+  { label: "Best Wiki", href: "/wiki/" },
+  { label: "Best Entrepreneurship", href: "/entrepreneurship/" },
+  { label: "Best Bioremediation Project", href: "/project/description/" },
 ]
 
 const VIDEOS = [
@@ -104,6 +107,7 @@ const AwardsPopup = () => {
   const closeRef = useRef(null)
   const canvasRef = useRef(null)
   const [slide, setSlide] = useState(0)
+  const [paused, setPaused] = useState(false)
   const total = HERO_IMAGES.length
   const go = (n) => setSlide((n + total) % total)
 
@@ -158,6 +162,18 @@ const AwardsPopup = () => {
     return runConfetti(canvasRef.current)
   }, [open])
 
+  // Advance the photos on their own. The timer restarts on every change of
+  // slide, so a click on an arrow or dot gives that photo its full time.
+  // Hovering or focusing the carousel holds it; reduced motion turns it off.
+  useEffect(() => {
+    if (!open || paused || total < 2) return undefined
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return undefined
+    }
+    const timer = window.setTimeout(() => setSlide((s) => (s + 1) % total), SLIDE_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, paused, slide, total])
+
   if (!open || typeof document === "undefined") return null
 
   return createPortal(
@@ -177,8 +193,24 @@ const AwardsPopup = () => {
 
         <Hero>
           {HERO_IMAGES[0].src ? (
-            <Carousel>
-              <img src={HERO_IMAGES[slide].src} alt={HERO_IMAGES[slide].alt} />
+            <Carousel
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocus={() => setPaused(true)}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false)
+              }}
+            >
+              {HERO_IMAGES.map((img, i) => (
+                <img
+                  key={img.src}
+                  src={img.src}
+                  alt={i === slide ? img.alt : ""}
+                  aria-hidden={i === slide ? undefined : true}
+                  data-active={i === slide}
+                  decoding="async"
+                />
+              ))}
               {total > 1 && (
                 <>
                   <NavButton
@@ -223,7 +255,13 @@ const AwardsPopup = () => {
           {AWARDS.map((award) => (
             <li key={award.label}>
               <span aria-hidden="true">{award.icon}</span>{" "}
-              <b>{award.href ? <a href={award.href}>{award.label}</a> : award.label}</b>
+              <b>
+                {award.href ? (
+                  <Link to={award.href} onClick={close}>{award.label}</Link>
+                ) : (
+                  award.label
+                )}
+              </b>
             </li>
           ))}
         </AwardList>
@@ -238,16 +276,18 @@ const AwardsPopup = () => {
 
         <Nominations>
           PetaBite also received nominations for the following awards:{" "}
-          {NOMINATIONS.map((name, i) => (
-            <React.Fragment key={name}>
+          {NOMINATIONS.map((nom, i) => (
+            <React.Fragment key={nom.label}>
               {i > 0 && (i === NOMINATIONS.length - 1 ? " and " : ", ")}
-              <b>{name}</b>
+              <b>
+                <Link to={nom.href} onClick={close}>{nom.label}</Link>
+              </b>
             </React.Fragment>
           ))}
           . We are grateful for all of the conversations, experiences, and support that made this possible.
         </Nominations>
 
-        <Cta href="/project/description/" onClick={close}>
+        <Cta to="/project/description/" onClick={close}>
           Explore PetaBite!
         </Cta>
         <Socials>
@@ -368,14 +408,28 @@ const Hero = styled.div`
 
 const Carousel = styled.div`
   position: relative;
+  aspect-ratio: 16 / 10;
   border-radius: 0.75rem;
   overflow: hidden;
 
+  /* All photos are stacked; the current one fades in over the last. */
   img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    height: 100%;
     object-fit: cover;
+    opacity: 0;
+    transition: opacity 1.2s ease-in-out;
+  }
+
+  img[data-active="true"] {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img { transition: none; }
   }
 `
 
@@ -525,6 +579,18 @@ const AwardList = styled.ul`
   @media (prefers-reduced-motion: reduce) {
     b { animation: none; }
   }
+
+  b a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgba(39, 95, 97, 0.45);
+    text-underline-offset: 0.18em;
+  }
+
+  b a:hover,
+  b a:focus-visible {
+    text-decoration-color: #275f61;
+  }
 `
 
 const Links = styled.div`
@@ -568,9 +634,21 @@ const Nominations = styled.p`
   @media (prefers-reduced-motion: reduce) {
     b { animation: none; }
   }
+
+  b a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgba(39, 95, 97, 0.45);
+    text-underline-offset: 0.18em;
+  }
+
+  b a:hover,
+  b a:focus-visible {
+    text-decoration-color: #275f61;
+  }
 `
 
-const Cta = styled.a`
+const Cta = styled(Link)`
   display: inline-block;
   padding: 0.7rem 1.5rem;
   border-radius: 999px;
