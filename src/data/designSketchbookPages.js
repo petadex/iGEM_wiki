@@ -236,7 +236,7 @@ export const DESIGN_SKETCHBOOK_PAGES = [
     caption:
       "First draft of section 1 of the homepage by Kathleen",
     captionLink: {
-      href: "https://drive.google.com/file/d/128VEt_m71F73DCxGbCPZX32m_PKXF5xI/view?usp=drive_link",
+      href: "https://video.igem.org/w/dLZzV4KMYA1PPEhEcDPETy",
       label: "Video concept of animations for section 1 by Kathleen",
     },
   }),
