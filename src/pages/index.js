@@ -2,11 +2,9 @@ import React from "react"
 import WikiLayout from "../components/layout.js"
 import Seo from "../components/seo.js"
 import { HomeScrollPrototype } from "../components/HomeScrollPrototype.js"
-import AwardsPopup from "../components/AwardsPopup.js"
 
 const HomePage = () => (
   <WikiLayout pagePath="/" fullBleed hideTopBar hideLoader>
-    <AwardsPopup />
     <HomeScrollPrototype />
   </WikiLayout>
 )

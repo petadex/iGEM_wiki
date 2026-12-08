@@ -22,7 +22,10 @@ import { ScrollExpand, holdFigureUp } from "./ScrollExpand.js"
  * already sits under a heading saying the same thing. `grow` also has it grow
  * to fill the screen as the reader scrolls down to it (ScrollExpand), laid out
  * as in the window meanwhile, holding the page there until the reader
- * presses Continue; `hint` is a line of how-to beside that button, and
+ * presses Continue; `hint` is a line of how-to beside that button (and,
+ * whenever the figure isn't grown -- Cinematic mode off, a narrow screen,
+ * reduced motion, minimized, or open in its window -- at the figure's foot:
+ * in white inside a dark figure, a caption under a light one), and
  * `anchor` an id that links can jump to it by, and `minimizeOnLeave` has it
  * shrink back into the text once the reader moves on past it (see ScrollExpand).
  */
@@ -178,6 +181,12 @@ export const ExpandWindow = ({
         >
           <ExpandContext.Provider value={filled}>{children(filled)}</ExpandContext.Provider>
         </Body>
+        {/* Grown, ScrollExpand shows the hint by Continue; otherwise it goes here. */}
+        {hint && !(grown && !open) && (
+          <FigureHint $open={open} $dark={dark} $bg={bg}>
+            {hint}
+          </FigureHint>
+        )}
       </Stage>
       </>
     )
@@ -310,6 +319,8 @@ const fadeIn = keyframes`
 /* Inline it is just a wrapper; open, it is the window; grown, it fills the
    ScrollExpand frame. */
 const Stage = styled.div`
+  /* For the hint laid inside a dark figure's bottom edge (FigureHint). */
+  position: relative;
   ${({ $grown }) =>
     $grown &&
     css`
@@ -372,6 +383,58 @@ const Body = styled.div`
       min-height: 0;
       overflow: auto;
       outline: none;
+    `}
+`
+
+/** The how-to line under the figure: a caption in the page, a footer in the window. */
+const FigureHint = styled.p`
+  margin: var(--space-sm) 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.8;
+
+  /*
+   * A dark figure in the page: inside the viewer, along its bottom edge, in
+   * white over a fade of the figure's ground. Clicks and drags pass through
+   * to the figure.
+   */
+  ${({ $open, $dark, $bg }) =>
+    !$open &&
+    $dark &&
+    css`
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: 0;
+      padding: 1.6rem 1.1rem 0.7rem;
+      border-radius: 0 0 10px 10px;
+      background: linear-gradient(to top, ${$bg} 55%, transparent);
+      pointer-events: none;
+      opacity: 1;
+
+      && {
+        color: #ffffff;
+      }
+    `}
+
+  /* In the window, on its own layer over the figure, which can overhang it. */
+  ${({ $open, $dark, $bg }) =>
+    $open &&
+    css`
+      position: relative;
+      z-index: 1;
+      flex: none;
+      margin: 0;
+      padding: 0.6rem 1.1rem;
+      border-top: 1px solid ${$dark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)"};
+      background: ${$bg};
+      opacity: 1;
+
+      /* &&: the page's paragraph colour would otherwise win on the dark window. */
+      && {
+        color: ${$dark ? "#ffffff" : "var(--color-text)"};
+      }
     `}
 `
 
