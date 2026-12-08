@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Link } from "gatsby"
 import styled from "styled-components"
+import { openAwards } from "./AwardsPopup.js"
+import TrophyIcon from "./TrophyIcon.js"
 
 export const wikiNav = [
   { to: "/", label: "Home" },
@@ -42,8 +44,11 @@ export const wikiNav = [
   ]},
 ]
 
-/** Below this the links don't fit on one line beside the logo, so the menu button takes over. */
-const MOBILE_NAV_BREAKPOINT = "1080px"
+/**
+ * Below this the links (and the Awards trophy) don't fit on one line beside
+ * the logo, so the menu button takes over. Was 1080px before the trophy.
+ */
+const MOBILE_NAV_BREAKPOINT = "1150px"
 
 /** The PetaBite wordmark in the wiki colourway (Cindy's logo, intact frame). */
 const LOGO_SRC = "https://static.igem.wiki/teams/6187/wiki/outreach/photos/petabite-logo-web.avif"
@@ -70,6 +75,7 @@ const hoverBoxOn = `
 export function WikiTopBar({ sticky = false }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [openMobileSection, setOpenMobileSection] = useState(null)
+  const menuToggleRef = useRef(null)
 
   useEffect(() => {
     if (typeof document === "undefined" || !menuOpen) return undefined
@@ -125,9 +131,13 @@ export function WikiTopBar({ sticky = false }) {
               <DesktopLink key={to} to={to}>{label}</DesktopLink>
             )
           )}
+          <AwardsButton type="button" onClick={openAwards} aria-label="Awards" title="Awards">
+            <TrophyIcon />
+          </AwardsButton>
         </DesktopNav>
 
         <MenuToggle
+          ref={menuToggleRef}
           type="button"
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
@@ -174,6 +184,19 @@ export function WikiTopBar({ sticky = false }) {
               </MobileTopLink>
             )
           )}
+          <MobileAwardsButton
+            type="button"
+            onClick={() => {
+              // This button hides with the menu, so hand focus to the menu
+              // toggle first: the popup returns focus there when it closes.
+              menuToggleRef.current?.focus()
+              closeMenu()
+              openAwards()
+            }}
+          >
+            <TrophyIcon size="1.5rem" />
+            Awards
+          </MobileAwardsButton>
         </MobileNav>
       </MobileMenu>
     </TopBar>
@@ -259,7 +282,9 @@ const NavItem = styled.div`
     display: flex;
   }
 
-  &:last-child > div {
+  /* The last dropdown (Team) opens leftward. last-of-type: the Awards
+     button after it is a <button>, not a <div>. */
+  &:last-of-type > div {
     left: auto;
     right: 0;
   }
@@ -476,4 +501,68 @@ const MobileLink = styled(Link)`
 const MobileTopLink = styled(MobileLink)`
   color: var(--color-text);
   font-weight: 600;
+`
+
+/**
+ * Opens the awards popup. Icon-only (a labelled pill doesn't fit the bar), in
+ * the logo's line art (TrophyIcon), with the titles' own pale-blue hover box.
+ */
+const AwardsButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0.15rem;
+  margin: -0.15rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  svg {
+    transition: transform 0.2s ease;
+  }
+
+  &:hover {
+    background-color: ${HOVER_BG};
+  }
+
+  &:hover svg {
+    transform: translateY(-1px) rotate(-6deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover svg { transform: none; }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+`
+
+/** The mobile menu's entry: set like the other top-level links, trophy first. */
+const MobileAwardsButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 `

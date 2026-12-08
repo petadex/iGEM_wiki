@@ -444,7 +444,7 @@ export const ScrollExpand = ({
           {children(grown, held)}
           {grown && (hint || continueButton || continueTo) && (
             <Footer $dark={dark}>
-              {hint && <Hint>{hint}</Hint>}
+              {hint && <Hint $dark={dark}>{hint}</Hint>}
               {continueTo ? (
                 <Continue as={Link} to={continueTo}>
                   Continue <span aria-hidden="true">›</span>
@@ -581,5 +581,6 @@ const Hint = styled.span`
   min-width: 0;
   font-size: 0.85rem;
   line-height: 1.35;
-  opacity: 0.8;
+  /* White on a dark figure, so the how-to reads at a glance. */
+  ${({ $dark }) => ($dark ? "color: #ffffff;" : "opacity: 0.8;")}
 `

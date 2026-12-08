@@ -4,6 +4,7 @@ import { GlobalStyle } from "../styles/globalStyles.js"
 import { SiteLoader } from "./SiteLoader.js"
 import { SponsorCarousel } from "./SponsorCarousel.js"
 import { WikiTopBar } from "./WikiTopBar.js"
+import AwardsPopup from "./AwardsPopup.js"
 import { footerTheme } from "../data/footerTheme.mjs"
 
 const WikiLayout = ({
@@ -46,6 +47,8 @@ const WikiLayout = ({
     <>
       <GlobalStyle />
       {!hideLoader && <SiteLoader />}
+      {/* Opens itself on a first visit to the home page; the nav's Awards button opens it anywhere. */}
+      <AwardsPopup autoOpen={pagePath === "/"} />
       <SiteWrapper>
 
         {!hideSiteChrome && !hideTopBar && <WikiTopBar sticky />}

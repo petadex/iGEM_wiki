@@ -216,13 +216,15 @@ function Photo({ src, alt }) {
 const LOGICAL = [1600, 900]
 
 // `anchor` is an id links can jump to: with `grow`, they glide to the figure grown and held.
-export const InteractiveEmbed = ({ src, title, caption, dark = false, logical = LOGICAL, grow = false, hint, anchor }) => {
+// `inlineTitle={false}` keeps the title to the window's bar (and the frame's
+// accessible name), for a figure that already sits under a heading saying the same.
+export const InteractiveEmbed = ({ src, title, inlineTitle = true, caption, dark = false, logical = LOGICAL, grow = false, hint, anchor }) => {
   const href = src.startsWith("/") ? withPrefix(src) : src
   const frameRef = useRef(null)
 
   return (
     <EmbedFigure>
-      <ExpandWindow title={title} dark={dark} focusRef={frameRef} grow={grow} hint={hint} anchor={anchor}>
+      <ExpandWindow title={title} inlineTitle={inlineTitle} dark={dark} focusRef={frameRef} grow={grow} hint={hint} anchor={anchor}>
         {open => (
           <ScaledFigure
             href={href}

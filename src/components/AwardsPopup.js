@@ -3,18 +3,38 @@
 
 import React, { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Link } from "gatsby"
+import { withPrefix } from "gatsby"
+import PetamonParade from "./PetamonParade.js"
+import TrophyIcon from "./TrophyIcon.js"
 import styled, { keyframes } from "styled-components"
 
 const STORAGE_KEY = "petabite-awards-dismissed-v1"
+
+/**
+ * Every link in the popup opens in a new tab, so the popup stays open here
+ * (except "Email us": mailto opens the mail app, and a new tab would be left
+ * blank).
+ * `newTab` for outside links; WikiLink for the wiki's own pages (withPrefix
+ * adds the /toronto path prefix on the iGEM deploy).
+ */
+const newTab = { target: "_blank", rel: "noopener noreferrer" }
+const WikiLink = ({ to, ...rest }) => <a href={withPrefix(to)} {...newTab} {...rest} />
+/** Sent on window to open the popup from anywhere (the nav's Awards button). */
+const OPEN_EVENT = "petabite:open-awards"
+
+/** Open the awards popup, whether or not it was dismissed before. */
+export function openAwards() {
+  window.dispatchEvent(new Event(OPEN_EVENT))
+}
 // How long each photo stays up before the carousel fades to the next one.
 const SLIDE_MS = 5000
 
 
 const AWARDS = [
   { icon: "🏆", label: "Top 10 Overgraduate Project"},
-  { icon: "💻", label: "Best Model", href: "/dry-lab/model/" },
-  { icon: "🥇", label: "Gold Medal: Excellence in Synthetic Biology"},
+  { icon: "💻", label: "Best Model", href: "/dry-lab/overview/" },
+  // 🏅, not 🥇: a gold medal is a tier every qualifying project reaches, not first place.
+  { icon: "🏅", label: "Gold Medal: Excellence in Synthetic Biology"},
 ]
 
 const NOMINATIONS = [
@@ -42,7 +62,6 @@ const HERO_IMAGES = [
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-4317.avif", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/pxl-20261024-004914598.avif", alt: " " },
 ]
-const PETABITE_LOGO_SRC = ""
 // ───────────────────────────────────────────────────────────────────────────
 
 const CONFETTI_COLORS = ["#af6086", "#e0b598", "#70a3a9", "#98ad98", "#e7ce9f", "#436a82"]
@@ -102,17 +121,29 @@ function runConfetti(canvas) {
   }
 }
 
-const AwardsPopup = () => {
+/**
+ * Mounted once by the layout on every page. `autoOpen` (the home page only)
+ * shows it on a first visit; anywhere, openAwards() shows it on demand.
+ */
+const AwardsPopup = ({ autoOpen = false }) => {
   const [open, setOpen] = useState(false)
   const closeRef = useRef(null)
+  const cardRef = useRef(null)
   const canvasRef = useRef(null)
   const [slide, setSlide] = useState(0)
   const [paused, setPaused] = useState(false)
   const total = HERO_IMAGES.length
   const go = (n) => setSlide((n + total) % total)
 
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener(OPEN_EVENT, show)
+    return () => window.removeEventListener(OPEN_EVENT, show)
+  }, [])
+
   // Decide after mount: localStorage does not exist while Gatsby builds.
   useEffect(() => {
+    if (!autoOpen) return
     let dismissed = false
     try {
       dismissed = window.localStorage.getItem(STORAGE_KEY) === "1"
@@ -120,10 +151,10 @@ const AwardsPopup = () => {
       // Private browsing or blocked storage: show it, do not crash.
     }
     if (!dismissed) setOpen(true)
-  }, [])
+  }, [autoOpen])
 
-  const close = () => {
-    setOpen(false)
+  /** Remember it was seen, so it doesn't open by itself on the next visit. */
+  const markSeen = () => {
     try {
       window.localStorage.setItem(STORAGE_KEY, "1")
     } catch (err) {
@@ -131,7 +162,13 @@ const AwardsPopup = () => {
     }
   }
 
-  // Escape to close, lock the page behind, move focus in and back out.
+  const close = () => {
+    setOpen(false)
+    markSeen()
+  }
+
+  // Escape to close, keep Tab inside, lock the page behind, move focus in
+  // and back out.
   useEffect(() => {
     if (!open) return undefined
     const opener = document.activeElement
@@ -139,7 +176,26 @@ const AwardsPopup = () => {
     const prevOverflow = root.style.overflow
 
     const onKey = (e) => {
-      if (e.key === "Escape") close()
+      if (e.key === "Escape") {
+        close()
+        return
+      }
+      if (e.key !== "Tab" || !cardRef.current) return
+      const card = cardRef.current
+      const focusable = [...card.querySelectorAll("a[href], button:not([disabled])")].filter(
+        (el) => el.getClientRects().length > 0,
+      )
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const inside = card.contains(document.activeElement)
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault()
+        first.focus()
+      }
     }
 
     root.style.overflow = "hidden"
@@ -180,13 +236,23 @@ const AwardsPopup = () => {
     <>
       <Backdrop onClick={close} aria-hidden="true" />
       <Confetti ref={canvasRef} aria-hidden="true" />
-      <Card role="dialog" aria-modal="true" aria-labelledby="awards-heading">
+      <Card
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="awards-heading"
+        onClick={(e) => {
+          // Any link: it opens in a new tab and the popup stays, but it was seen.
+          if (e.target.closest?.("a")) markSeen()
+        }}
+      >
         <Close ref={closeRef} type="button" onClick={close} aria-label="Close">
           <span aria-hidden="true">✕</span>
         </Close>
 
-        <Logo id="awards-heading">
-          <img src={PETABITE_LOGO_SRC} alt="PetaBite" />
+        <Logo>
+          <TrophyIcon size="4.5rem" />
+          <h2 id="awards-heading">PetaBite awards</h2>
         </Logo>
 
         <Subhead>Thank you for a fantastic cycle!</Subhead>
@@ -257,7 +323,7 @@ const AwardsPopup = () => {
               <span aria-hidden="true">{award.icon}</span>{" "}
               <b>
                 {award.href ? (
-                  <Link to={award.href} onClick={close}>{award.label}</Link>
+                  <WikiLink to={award.href}>{award.label}</WikiLink>
                 ) : (
                   award.label
                 )}
@@ -268,7 +334,7 @@ const AwardsPopup = () => {
 
         <Links>
           {VIDEOS.map((video) => (
-            <a key={video.label} href={video.href} target="_blank" rel="noreferrer">
+            <a key={video.label} href={video.href} {...newTab}>
               {video.label}
             </a>
           ))}
@@ -280,21 +346,23 @@ const AwardsPopup = () => {
             <React.Fragment key={nom.label}>
               {i > 0 && (i === NOMINATIONS.length - 1 ? " and " : ", ")}
               <b>
-                <Link to={nom.href} onClick={close}>{nom.label}</Link>
+                <WikiLink to={nom.href}>{nom.label}</WikiLink>
               </b>
             </React.Fragment>
           ))}
           . We are grateful for all of the conversations, experiences, and support that made this possible.
         </Nominations>
 
-        <Cta to="/project/description/" onClick={close}>
+        <PetamonParade />
+
+        <Cta to="/project/description/">
           Explore PetaBite!
         </Cta>
         <Socials>
-             <a href="mailto:igem@g.skule.ca" >Email us</a>
-             <a href="https://www.instagram.com/igemtoronto/" target="_blank" rel="noopener noreferrer">Instagram</a>
-             <a href="https://ca.linkedin.com/company/igem-toronto" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-             <a href="https://igem.skule.ca/" >iGEM Toronto</a>
+             <a href="mailto:igem@g.skule.ca">Email us</a>
+             <a href="https://www.instagram.com/igemtoronto/" {...newTab}>Instagram</a>
+             <a href="https://ca.linkedin.com/company/igem-toronto" {...newTab}>LinkedIn</a>
+             <a href="https://igem.skule.ca/" {...newTab}>iGEM Toronto</a>
         </Socials>
       </Card>
     </>,
@@ -366,22 +434,36 @@ const Close = styled.button`
   }
 `
 
+const trophyBob = keyframes`
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-4px) rotate(-3deg); }
+`
+
+/** The nav's CN Tower trophy, large, with a gentle bob; the title is for screen readers. */
 const Logo = styled.div`
   display: flex;
   justify-content: center;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
 
-  img {
-    width: 100%;
-    max-width: 22rem;
-    height: auto;
-    margin: -3.5rem 0 -6rem;
+  svg {
+    animation: ${trophyBob} 3.6s ease-in-out infinite;
   }
-`
 
-const LogoFallback = styled.span`
-  font-size: 2rem;
-  font-weight: 700;
+  h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg { animation: none; }
+  }
 `
 
 const Subhead = styled.p`
@@ -486,6 +568,7 @@ const Placeholder = styled.div`
 const Lead = styled.p`
   margin: 0 0 0.75rem;
   color: var(--color-body);
+  font-weight: 700;
 `
 
 const shimmer = keyframes`
@@ -648,7 +731,7 @@ const Nominations = styled.p`
   }
 `
 
-const Cta = styled(Link)`
+const Cta = styled(WikiLink)`
   display: inline-block;
   padding: 0.7rem 1.5rem;
   border-radius: 999px;
