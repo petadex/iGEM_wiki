@@ -75,17 +75,20 @@ them.
 | Track | What would count as success | Status at the freeze |
 | --- | --- | --- |
 | **Dry Lab** | A ranked, synthesisable library delivered to Wet Lab, and measured model enrichment over random selection on held-out activity labels | Library delivered and ordered. Enrichment not yet measurable; the label split cannot evaluate in its current form |
-| **Wet Lab** | Both readouts working, each with a positive control (FAST-PETase, IsPETase), a negative control (dead PETase) and a copper-dependence control, across a defined dynamic range | Copper induction confirmed. Both arms produced results in an integrated 84-hour run with a dead-enzyme control |
-| **Hardware** | Reactors holding temperature and reading OD against a reference spectrophotometer, at low cost per unit | OD calibrated at R² ≈ 0.99; *E. coli* grown end to end; ≈$204 CAD per unit against a $441 commercial reference |
+| **Wet Lab** | Both readouts working, each with a positive control (FAST-PETase, IsPETase), a negative control (dead PETase) and a copper-dependence control, across a defined dynamic range | **Not met.** Copper induction confirmed and sul1 resistance characterized, but in the integrated 84-hour run the empty-vector control grew on the selection plates and five of six biosensor plates did not grow at all. Neither readout has been shown to respond to PETase activity |
+| **Hardware** | Reactors holding temperature and reading OD against a reference spectrophotometer, at low cost per unit | **Partly met.** Temperature held to ±0.3 °C over a 1.5 h run and *E. coli* grown end to end, at ≈$204 CAD per unit against a $441 commercial reference. **OD600 not met:** the 3-point calibration reached R² = 0.993 on yeast, but absolute OD600 was unreliable and not comparable between runs because the LED and sensor shifted |
 | **HP and Entrepreneurship** | Documented design changes traceable to external review, and a validated primary customer segment with at least one letter of intent | Five external reviewers produced traceable design changes. **No letter of intent obtained** |
 | **The loop** | At least one round where model-ranked sequences were tested and the result changed the model or the next order | First turn in progress. **No activity label has returned to the model** |
 
 ### Attribution
 
 The **Logan index and the 161-candidate halo screen that inspired this project originated
-from Babaian lab research conducted before the 2026 iGEM season.** Our work begins with
-rebuilding the PETadex corpus and extends through the design of the assay architecture,
-reactor platform, and candidate library selection algorithm used throughout this project.
+from research conducted before the 2026 iGEM season**, in the Babaian lab and the Brown
+lab. The halo screen that showed the mined sequences encoded active enzymes was designed
+and run by Dr. Raphael Loll-Krippleber in Dr. Grant Brown's lab; Logan itself is a
+preprint, not a published paper. Our work begins with rebuilding the PETadex corpus and
+extends through the design of the assay architecture, reactor platform, and candidate
+library selection algorithm used throughout this project.
 
 ## Engineering Cycles
 
