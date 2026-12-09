@@ -250,9 +250,11 @@ const AwardsPopup = ({ autoOpen = false }) => {
           if (e.target.closest?.("a")) markSeen()
         }}
       >
-        <Close ref={closeRef} type="button" onClick={close} aria-label="Close">
-          <span aria-hidden="true">✕</span>
-        </Close>
+        <CloseRail>
+          <Close ref={closeRef} type="button" onClick={close} aria-label="Close">
+            <span aria-hidden="true">✕</span>
+          </Close>
+        </CloseRail>
 
         <Logo>
           <TrophyIcon size="4.5rem" />
@@ -383,6 +385,8 @@ const Backdrop = styled.div`
   z-index: 10000;
   background: rgba(6, 32, 43, 0.55);
   backdrop-filter: blur(3px);
+  /* A drag that starts on the dimmed page must not scroll it. */
+  touch-action: none;
 `
 
 const Confetti = styled.canvas`
@@ -401,10 +405,19 @@ const Card = styled.div`
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(56rem, calc(100vw - 2rem));
+  /* dvh: on phones 100vh includes the space under the browser's toolbars,
+     which pushed the top of the card (and the close button) off screen. */
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
+  /* Reaching either end of the card must not start scrolling the page behind. */
+  overscroll-behavior: contain;
   box-sizing: border-box;
-  padding: clamp(1.25rem, 4vw, 2rem) clamp(1.5rem, 8vw, 5rem);
+  --pad-y: clamp(1.25rem, 4vw, 2rem);
+  --pad-x: clamp(1.5rem, 8vw, 5rem);
+  /* No top padding: CloseRail's margin makes that space, so the rail sits at
+     the very top of the scroll area in every browser. */
+  padding: 0 var(--pad-x) var(--pad-y);
   border-radius: 1rem;
   color: var(--color-text);
   font-family: var(--font-body);
@@ -419,15 +432,29 @@ const Card = styled.div`
   background-size: 100% auto;
 `
 
+/**
+ * A zero-height strip stuck to the top of the card's scroll area, so the close
+ * button stays in the corner however far the card is scrolled (on a phone the
+ * card is two to three screens long).
+ */
+const CloseRail = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+  margin-bottom: var(--pad-y);
+`
+
 const Close = styled.button`
   position: absolute;
   top: 0.75rem;
-  right: 0.75rem;
+  right: calc(0.75rem - var(--pad-x));
   width: 2rem;
   height: 2rem;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  /* Tinted like the card: it now passes over the photos and text. */
+  background: rgba(232, 242, 240, 0.85);
   color: var(--color-muted);
   font-size: 1rem;
   cursor: pointer;
@@ -550,12 +577,20 @@ const Dots = styled.div`
 `
 
 const Dot = styled.button`
+  position: relative;
   width: 0.5rem;
   height: 0.5rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
   cursor: pointer;
+
+  /* A finger-sized target around the 8px dot, out to the neighbouring dots. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.6rem -0.2rem;
+  }
   background: ${(p) => (p.$active ? "#ffffff" : "rgba(255, 255, 255, 0.45)")};
 `
 
