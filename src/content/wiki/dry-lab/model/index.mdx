@@ -187,7 +187,7 @@ enzymes, which we call PETadex-PAZy.
 
 <PlasticomeExplorer />
 
-<MethodsLink href="/dry-lab/model/plasticome/">How the two PAZy snapshots were curated and merged.</MethodsLink>
+<MethodsLink href="/dry-lab/model/plasticome/">PETadex-PAZy Reference Curation</MethodsLink>
 
 ### CATH Assignment
 
@@ -263,7 +263,7 @@ enzymes such as *Is*PETase [@yoshida2016] and LCC [@sulaiman2012lcc].
 
 <CathStructures />
 
-<MethodsLink href="/dry-lab/model/cath-assignment/">The three routes and how their calls were reconciled, the family CATH has never classified, how the calls became one row per enzyme, and how they check out against the original PETadex labels and a newer CATH release.</MethodsLink>
+<MethodsLink href="/dry-lab/model/cath-assignment/">CATH Assignment</MethodsLink>
 
 ### Component Assignment
 
@@ -306,7 +306,7 @@ Here we show all of the 46 components that comprise the PETadex-PAZy dataset. A 
 
 <ComponentMap />
 
-<MethodsLink href="/dry-lab/model/component-assignment/">How the centroids were aligned and linked, why connected components and why 30%, how components relate to folds, and how little the partition depends on the choice of USEARCH or DIAMOND.</MethodsLink>
+<MethodsLink href="/dry-lab/model/component-assignment/">Component Assignment</MethodsLink>
 
 ### NCBI-nr Homology Expansion
 
@@ -331,7 +331,7 @@ hit: the matched HMM range covered every catalytic residue position. Clustering 
 complete hits at 90% amino acid identity left 2,740,458 centroids. These centroids, each a catalytic domain rather than
 a whole protein, are what we take into Logan.
 
-<MethodsLink href="/dry-lab/model/nr-search/">The DIAMOND parameters and why they were chosen, how 42 million raw hits became 7,825,107 sequences, the 36 PETadex-PAZy accessions nr never returned, and what the hits look like per component and per query.</MethodsLink>
+<MethodsLink href="/dry-lab/model/nr-search/">NCBI-nr Homology Expansion</MethodsLink>
 
 ### Seed MSAs and Catalytic HMMs
 
@@ -355,7 +355,7 @@ catalytic domains in everything the searches below return.
   iteration only if it retains every canonical catalytic residue.</>}
 />
 
-<MethodsLink href="/dry-lab/model/hmm-generation/">How the seed alignments were padded, split and hand-trimmed, the residue-constrained build loop, and the sweep over symfrac, E-value and iteration count that settled on symfrac 0.7 and four iterations.</MethodsLink>
+<MethodsLink href="/dry-lab/model/hmm-generation/">Seed MSAs and Catalytic HMMs</MethodsLink>
 
 ### Logan Query Extraction
 
@@ -390,7 +390,7 @@ from; **PETadex-nr**, the homologs recovered from NCBI nr; and **PETadex-Logan**
   (DIAMOND) between the HMM-extracted regions, for the nr and <em>Logan</em> searches.</>}
 />
 
-<MethodsLink href="/dry-lab/model/logan-query/">How the query was narrowed to complete catalytic domains and checked against MMseqs2, how contig hits became ORFs, and the quality-control funnel that separates truncated hits from genuinely partial ones.</MethodsLink>
+<MethodsLink href="/dry-lab/model/logan-query/">Logan Query Extraction</MethodsLink>
 
 ### Clustering and Corpus Structure
 
@@ -430,7 +430,7 @@ from; **PETadex-nr**, the homologs recovered from NCBI nr; and **PETadex-Logan**
 
 These 300M catalytic cores are far too many to functionally work with, so we cluster them down to a more manageable yet representative dataset. Here we have clustered PETadex v2 at three levels of amino acid identity, from 90% (enzyme), 60% families and 30% superfamilies. The 298,687,363 cores collapse down to 30,453,501 clusters at 90%, 2,928,810 at 60% and 77,524 at 30%.
 
-<MethodsLink href="/dry-lab/model/clustering/">How the three levels were built, why we cluster within each CATH superfamily rather than each component, where the centroids come from, why the new corpus has more singletons, and what is still being rerun.</MethodsLink>
+<MethodsLink href="/dry-lab/model/clustering/">Clustering and Corpus Structure</MethodsLink>
 
 ## Sequence Annotation
 
@@ -457,7 +457,7 @@ caption={<><strong>Figure 4.</strong> Known plastic-degrading organisms and the 
 </>}
 />
 
-<MethodsLink href="/dry-lab/model/biosample-annotations/">How PlasticDB, BacDive and NCBI BioSample were joined, how environment classes were assigned, the statistics and models behind each result, and how it all shows up in the PETadex Organism Atlas.</MethodsLink>
+<MethodsLink href="/dry-lab/model/biosample-annotations/">Biosample Metadata Annotations</MethodsLink>
 
 ### Biosample Metadata Profiles
 
@@ -511,7 +511,7 @@ Interestingly, what we find is that the majority (59.2%) of SRA biosamples comes
 
 <BiosampleViewer />
 
-<MethodsLink href="/dry-lab/model/biosample-profiles/">How a profile is assigned, each profile followed through the pipeline, an independent temperature check, ten real BioSamples opened down to their sequences, and the rule defects we know about.</MethodsLink>
+<MethodsLink href="/dry-lab/model/biosample-profiles/">Biosample Metadata Profiles</MethodsLink>
 
 ### Localization and Signal Peptides
 
@@ -523,7 +523,7 @@ These results are from the original PETadex. We are repeating the analysis on PE
   caption={<><strong>Figure 5.</strong> <strong>A.</strong> The biological significance of the secretion pathways and signal peptide classes. <strong>B.</strong> ORFs per signal peptide class (log scale). <strong>C.</strong> Percentage of ORFs in each catalytic fold family with a predicted signal peptide; dashed line = database-wide rate (13.85%). <strong>D.</strong> Agreement within clusters at 90, 60 and 30% sequence identity (singletons removed): % of secreted members matching their cluster’s majority signal type and % of all members matching their cluster’s majority signal peptide presence/absence call.</>}
 />
 
-<MethodsLink href="/dry-lab/model/signalp/">How SignalP 6.0 was chosen and run across every ORF on a GPU Spot fleet, how signal classes and cleavage sites are distributed, how well signal type holds within clusters, and how secretion rate varies by fold family.</MethodsLink>
+<MethodsLink href="/dry-lab/model/signalp/">Localization and Signal Peptides</MethodsLink>
 
 
 ### Domain Annotation
@@ -565,7 +565,7 @@ Despite these limitations, the PETadex pilot dataset produced two putative novel
 
 </SideFigure>
 
-<MethodsLink href="/dry-lab/model/novel-domains/">How TED's novelty-discovery pipeline was reconstructed and adapted for PETadex, how it performed on TED's positive controls, and the two putative novel-domain candidates it found.</MethodsLink>
+<MethodsLink href="/dry-lab/model/novel-domains/">Novel Accessory Domains</MethodsLink>
 
 ### Predicted Structures
 
@@ -630,7 +630,7 @@ These results are from the original PETadex. We are repeating the analysis on PE
   caption={<><strong>Figure 9.</strong> <strong>A.</strong> Box-and-whisker distributions of the biochemical properties by catalytic fold family; dashed line = database median. <strong>B.</strong> GRAVY vs instability index for 90% identity cluster representatives (top, all ORFs) and for secreted 90% cluster representatives specifically (bottom, mature sequences). <strong>C.</strong> Property distributions of PETadex and NCBI; medians written as PETadex | NCBI.</>}
 />
 
-<MethodsLink href="/dry-lab/model/biochem-properties/">How the six properties were computed on full and signal-peptide-cleaved sequences, how they differ by fold family and signal class, which properties move together, and how PETadex compares with NCBI nr.</MethodsLink>
+<MethodsLink href="/dry-lab/model/biochem-properties/">Biochemical Properties and Ancestral Reconstruction</MethodsLink>
 
 ## Activity Data Extraction
 
@@ -683,7 +683,7 @@ To isolate experimentally validated enzymes, wet lab assays and plastic degradat
 />
 
 
-<MethodsLink href="/dry-lab/model/llm-extraction/">How the literature corpus was gathered and screened, and how the LLM pipeline was built, prompted and validated to pull enzymes, assays and activity data out of the papers.</MethodsLink>
+<MethodsLink href="/dry-lab/model/llm-extraction/">Automated LLM Based Literature Extraction Pipeline Development</MethodsLink>
 
 ### Schema Design and Extraction Protocol
 
@@ -754,7 +754,7 @@ The two datasets meet in a loop. Rather than testing only the candidates the mod
   logical={[1200, 876]}
 />
 
-<MethodsLink href="/dry-lab/model/datasets/">What each dataset holds, how the loop chooses what to test, what the metadata can and cannot tell us, and how to download everything.</MethodsLink>
+<MethodsLink href="/dry-lab/model/datasets/">Datasets</MethodsLink>
 
 ### Embedding Controls
 
@@ -781,6 +781,8 @@ Finally, we ran controls on this UMAP to verify that this clustering does not ap
 />
 
 Controls are then embedded identically to the real proteins, and UMAPed alongside them, as seen in the figure above. We found that the shuffled sequences and random/matched/empirical controls form their own "junkyard" regions, far away from PETadex sequences, UniProt embeddings are scattered randomly, and fragments hug the real data closely. These results confirmed that the clustering seen in our Atlas reflected real signal and meaning in ESMC embeddings.
+
+<MethodsLink href="/dry-lab/model/esm-controls/">Embedding Controls</MethodsLink>
 
 ### Domain Adapted ESM-LoRA
 
