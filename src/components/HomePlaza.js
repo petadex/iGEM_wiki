@@ -102,7 +102,7 @@ const PETAMONS = [
     team: "Entrepreneurship",
     to: "/entrepreneurship/",
     hit: [362, 530, 430, 618],
-    say: "I want to see Dry Lab’s PETamon card",
+    say: "Let’s see Dry Lab’s PETamon card",
   },
   {
     id: "outreach",

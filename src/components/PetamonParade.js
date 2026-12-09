@@ -24,26 +24,73 @@ import { plateCrop } from "./PlateImg.js"
  * it, so the row is centred on one line and the names share a baseline.
  * `dx`/`dy` (plate px) centre the visible art (resting frame, after its turn)
  * in its box, measured from the art's alpha; the box itself has empty space.
+ *
+ * Four use other art (`still`), because the bottle's left them cut off or in
+ * pieces: Wet Lab, Hardware and Outreach take the Contribution page's sharper
+ * set (drawn on the 1110 × 4000 plate), and Entrepreneurship the homepage
+ * ending's sitting kangaroo. A still is one picture, so it hops on hover but
+ * has no chomp frame. Its `box` is [x0, y0, x1, y1] on the image (`size`),
+ * `clip` (image px) cuts a neighbour out of that box, and `k` scales it to
+ * sit with the others (in the same plate px as the rest).
  */
 
 const BASE = "https://static.igem.wiki/teams/6187/wiki/homepage-components/ending-petamon-eating-bottle/"
+
+const CONTRIB = "https://static.igem.wiki/teams/6187/wiki/contributions/"
+const HQ = `${CONTRIB}hq-petamon/petamon.avif`
+const HQ_SIZE = [1110, 4000]
 
 const TEAMS = [
   { id: "drylab", team: "Dry Lab", to: "/dry-lab/overview/", pet: "dlpetamon", monch: "dlmonch", ink: "#7a5706",
     turn: 34, dx: 50, dy: 44, say: "Better sequence them all" },
   { id: "wetlab", team: "Wet Lab", to: "/wet-lab/overview/", pet: "wlpetamon", monch: "wlmonch", ink: "#106096",
-    turn: 195, dx: 14, dy: 15, say: "Sure hope my controls work" },
+    still: { src: `${CONTRIB}wlpetamon.avif`, size: HQ_SIZE, box: [604, 2783, 805, 2910], k: 1.25 },
+    say: "Sure hope my controls work" },
   { id: "hardware", team: "Hardware", to: "/hardware/", pet: "hwpetamon", monch: "hwmonch", ink: "#9b4109",
-    dy: -23, say: "Under my condition-specific training no PETase shall be slow" },
+    still: { src: HQ, size: HQ_SIZE, box: [326, 3024, 540, 3203], k: 1.02 },
+    say: "Under my condition-specific training no PETase shall be slow" },
   { id: "human-practices", team: "Human Practices", to: "/human-practices/", pet: "hppetamon", monch: "hpmonch", ink: "#bb0e13",
     say: "Can’t wait to meet the other PETamons, we will be a large happy family of enzymes" },
   { id: "outreach", team: "Outreach", to: "/outreach/", pet: "orpetamon", monch: "ormonch", ink: "#b40d63",
-    dy: 12, say: "Alright everyone, smile! Your PETadex photo is being taken" },
+    still: {
+      src: HQ, size: HQ_SIZE, box: [211, 2850, 393, 3009], k: 1.15,
+      // Not the edge of the dragon's haze, above its tail.
+      clip: [[211, 2850], [387, 2850], [387, 2938], [393, 2938], [393, 3009], [211, 3009]],
+    },
+    say: "Alright everyone, smile! Your PETadex photo is being taken" },
   { id: "venture", team: "Entrepreneurship", to: "/entrepreneurship/", pet: "venpetamon", monch: "venmonch", ink: "#672bef",
-    turn: 180, say: "I want to see Dry Lab’s PETamon card" },
+    still: {
+      src: "https://static.igem.wiki/teams/6187/wiki/homepage-components/added-petamon/section5-kangaroo.avif",
+      size: [233, 283], box: [0, 0, 233, 283], k: 0.78,
+    },
+    say: "Let’s see Dry Lab’s PETamon card" },
   { id: "web", team: "Wiki", to: "/wiki/", pet: "webpetamon", monch: "webmonch", ink: "#23693a",
     say: "Ain’t it fun to catalogue all these new PETamons?" },
 ].map((t) => {
+  if (t.still) {
+    const { src, size: [W, H], box: [x0, y0, x1, y1], clip, k } = t.still
+    const w = x1 - x0
+    const h = y1 - y0
+    return {
+      ...t,
+      box: [0, 0, w * k, h * k],
+      still: {
+        src,
+        // The whole image, placed so its `box` fills the frame.
+        img: {
+          left: `${(-x0 / w) * 100}%`,
+          top: `${(-y0 / h) * 100}%`,
+          width: `${(W / w) * 100}%`,
+          height: `${(H / h) * 100}%`,
+        },
+        clipPath: clip
+          ? `polygon(${clip
+              .map(([x, y]) => `${((x - x0) / w) * 100}% ${((y - y0) / h) * 100}%`)
+              .join(", ")})`
+          : undefined,
+      },
+    }
+  }
   const pet = plateCrop(`${BASE}${t.pet}.avif`)
   const monch = plateCrop(`${BASE}${t.monch}.avif`)
   const box = [
@@ -99,6 +146,13 @@ const PetamonParade = () => {
               >
                 <Band>
                 <Frames aria-hidden="true">
+                  {t.still ? (
+                    <Bob>
+                      <Crop style={{ clipPath: t.still.clipPath }}>
+                        <img src={t.still.src} alt="" draggable="false" decoding="async" style={t.still.img} />
+                      </Crop>
+                    </Bob>
+                  ) : (
                   <Turn $turn={t.turn} $dx={t.dx} $dy={t.dy}>
                     {["pet", "monch"].map((f) => (
                       <img
@@ -112,6 +166,7 @@ const PetamonParade = () => {
                       />
                     ))}
                   </Turn>
+                  )}
                 </Frames>
                 </Band>
                 <Name aria-hidden="true">{t.team}</Name>
@@ -159,7 +214,7 @@ const Row = styled.ul`
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
-  gap: 0.25rem 0.6rem;
+  gap: 0.25rem 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -173,8 +228,8 @@ const Row = styled.ul`
   }
 
   /* Stagger the idle bob so the row doesn't breathe in unison. */
-  li:nth-child(2n) img { animation-delay: -1.1s; }
-  li:nth-child(3n) img { animation-delay: -2.3s; }
+  li:nth-child(2n) { --bob-delay: -1.1s; }
+  li:nth-child(3n) { --bob-delay: -2.3s; }
 `
 
 /** The same height for everyone (the tallest box), the art centred in it. */
@@ -212,10 +267,35 @@ const Turn = styled.span`
     display: block;
     opacity: 0;
     animation: ${idle} 3.4s ease-in-out infinite;
+    animation-delay: var(--bob-delay, 0s);
   }
 
   img[data-shown="true"] {
     opacity: 1;
+  }
+`
+
+/** A still's idle bob, outside the crop so it isn't cut by it. */
+const Bob = styled.span`
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: ${idle} 3.4s ease-in-out infinite;
+  animation-delay: var(--bob-delay, 0s);
+`
+
+/** Shows only a still's box of its image. */
+const Crop = styled.span`
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    display: block;
+    max-width: none;
   }
 `
 
@@ -256,7 +336,7 @@ const Pet = styled.a`
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ${Frames}, ${Turn} img {
+    ${Frames}, ${Turn} img, ${Bob} {
       animation: none;
     }
   }
