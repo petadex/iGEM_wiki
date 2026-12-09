@@ -5,7 +5,7 @@ path: "/wet-lab/results/"
 navTitle: "Results"
 order: 60
 owners: ["Wet Lab"]
-updated: "2026-05-16"
+updated: "2026-12-08"
 status: "draft"
 ---
 
@@ -68,6 +68,8 @@ Another negative control is growing BL21(DE3) that is transformed with the empty
 
 Figure 4c (4mM of CuSO₄) shows that when copper is present to induce expression msGFP2, the cells fluoresce under blue light. **This verifies for the biosensor assay that copper can induce msGFP2 expression.** The next steps are to test whether msGFP2 can be sufficiently expressed with the copper amounts that can be realistically released from the mesh
 
+Growth was observed on BL21(DE3) transformed with AS-sul1 on plates containing CuSO₄ and sulfadiazine. Slightly unusual colony morphology may indicate contamination. However, growth followed streak and dilution series, consistent with inoculated culture; darker colony colouration may be caused by the MHA medium. Colony identity will be verified by sequencing.
+
 <Figure
   src="https://static.igem.wiki/teams/6187/wiki/wetlab/result/4a.avif"
   alt="result4a"
@@ -78,22 +80,53 @@ Copper toxicity testing was done with 36ug/mL kan and dilutions of (10¹², 10�
 
 ## Testing Assays with Characterized PETases
 
-Lastly, we wanted to conduct a positive control to see if the biosensor would perform as expected with a working PETase. Thus, we transformed our cells with a PD-V2 plasmid containing a known PETase (LCC, Fast-PETase, IsPETase, M4-Q IsPETase, Dead-IsPETase) and the reporting plasmid. Empty PD-V2 was also transformed and tested as a control. We then placed the copper mesh onto our agar and let it grow overnight to see if the colonies would fluoresce. For the Biosensor assay, only the plate containing M4-Q IsPETase grew in our initial test. However, these colonies exhibited fluorescence, providing evidence that the Biosensor assay is functional (Figure 6).
+Finally, as a positive control, we ran our assays on a panel of known PETases: LCC, FAST-PETase, *Is*PETase, and M4-Q *Is*PETase.
+
+Standards were selected on the basis of their strong literature support and characterization. Additionally, they span across thermophilic and mesophilic operating temperature ranges, allowing us to verify whether the assays can select for PETases that operate well below the glass transition temperature of PET (70-80°C).
+
+BL21(DE3) cells were transformed with the corresponding AS plasmid and PD-V2 containing 1 of the standards. A catalytically dead version of *Is*PETase (Dead-PETase) and empty PD-V2 were also transformed and tested as controls.
+
+We then assembled the assay by plating the transformations followed by copper mesh and letting colonies grow overnight in an incubator at 37 °C.
+
+For the Biosensor assay, the observed result matched the prediction for 3 of the 4 standards, including rejection of LCC and *Is*PETase (thermophilic and thermolabile enzymes) and fluorescence from colonies expressing M4-Q (Figure 6). This is evidence that the Biosensor assay is functional and can be used to screen for PETases that satisfy our North Star Goal. Further testing is needed to prove functionality definitively: the empty PD-V2 control did not grow in this run, so it cannot yet serve as the comparison that separates PETase-dependent signal from copper reaching the cells some other way.
+
+The cause for FAST-PETase rejection is unclear, but may potentially be attributable to non-optimal pH of agar plates or the high operating condition rigidity as opposed to M4-Q's designed mild-temperature flexibility; investigation and troubleshooting are underway.
+
+## Table 1. PETase Standards Tested on the Biosensor Assay
+
+| PETase standard | Characteristics                                                                             | Active range | Predicted fluorescence at 37 °C | Observed growth at 37 °C | Prediction held?   |
+| --------------- | ------------------------------------------------------------------------------------------- | ------------ | ------------------------------- | ------------------------ | ------------------ |
+| LCC             | Industry reference; thermophilic specificity control                                        | >50 °C       | None                            | None                     | ✅                 |
+| *Is*PETase      | Wild-type enzyme with poor stability; mesophilic reference control                          | 20-40 °C     | Marginal or none                | None                     | ✅                 |
+| FAST-PETase     | Machine-learning-engineered variant; validated mild-temperature candidate                   | 30-50 °C     | Fluoresces                      | None                     | Under investigation |
+| M4-Q            | Loop-evolved variant designed for mild-temperature flexibility; validated mild-temperature candidate | 30-50 °C     | Fluoresces                      | Fluoresces               | ✅                 |
+
+Characteristics, active temperature ranges, and predicted and observed results of PETase standards tested on the Biosensor assay at 37 °C. Predictions were made based on published temperature and thermostability data. LCC and *Is*PETase acted as specificity controls; FAST-PETase and M4-Q as mild-temperature candidates [@TournierEngineeredDepolymerase2020; @YoshidaBacteriumDegrades2016; @LuMachineLearningHydrolases2022; @LiuMildDepolymerizationLoops2024].
 
 <Figure
   src="https://static.igem.wiki/teams/6187/wiki/wetlab/result/result4.avif"
   alt="result4"
-  caption="Figure 6. Transformed BL21(DE3) with AS-msGFP2 and PD-V2 plasmid incubated with copper mesh for 84 hours. The bottom right plate being a M4-Q IsPETase control plated without mesh. The plate to the left of this control is M4-Q IsPETase. Mesh was partially or fully removed from all test plates before this image was taken."
+  caption="Figure 6. Transformed BL21(DE3) with AS-msGFP2 and PD-V2 plasmid incubated with copper mesh for 84 hours. Mesh was fully or partially removed from plates. From left to right, top to bottom: empty PD-V2, LCC, IsPETase, Dead-PETase, FAST-PETase, M4-Q, and an additional M4-Q control plated without mesh."
 />
 
-For the Selection assay, all test plates except for Dead-IsPETase showed growth with colonies morphologically similar to those observed on sul1 copper toxicity test plates in (Figure 7).
+The same panel was also run for the Selection assay. However, all test plates excluding Dead-PETase showed growth with colonies exhibiting morphologies similar to those observed on sul1 copper toxicity test plates in Figure 5, which vary from typical BL21(DE3) colonies. However, this difference may be attributable to the different media (MHA). Alternatively, the stringency of selection conditions (sulfadiazine concentration) may be insufficient. The run will be repeated after troubleshooting, including colony identity verification by sequencing and determination of a minimum selective sulfadiazine concentration.
+
+The plates that grew include empty PD-V2, which carries no PETase at all, so this run does not yet show PETase-dependent selection: growth without an enzyme cannot be attributed to PET degradation.
 
 <Figure
   src="https://static.igem.wiki/teams/6187/wiki/wetlab/result/5.avif"
   alt="result5"
-  caption="Figure 7. Transformed BL21(DE3) with AS-sul1 and PD-V2 plasmid incubated with copper mesh for 84 hours. The top left plate is Dead-IsPETase, and mesh is still present in all six plate images."
+  caption="Figure 7. Transformed BL21(DE3) with AS-sul1 and PD-V2 plasmid incubated with copper mesh for 84 hours. From left to right, top to bottom: Dead-PETase, IsPETase, empty PD-V2, M4-Q, LCC, and FAST-PETase."
 />
+
+## Where this leaves the two assays
+
+Our position at the close of the season:
+
+- **The copper-responsive reporter works.** msGFP2 fluorescence is copper-dependent, confirmed against both a no-copper and a no-reporter negative control (Figures 3–4), and copper does not leak from the mesh on its own (Figure 2).
+- **The Biosensor assay shows evidence of being functional.** Three of four standards behaved as predicted, including correct rejection of two enzymes outside the mild-temperature range. Definitive proof requires a run in which the empty-vector control grows.
+- **The Selection assay has not yet shown PETase-dependent selection.** Growth on empty PD-V2 means the current run cannot distinguish selection from background escape.
 
 ## Continuing Work
 
-In the coming weeks, PETase display will be verified using fluorescent FLAG antibodies, control tests for both assays will continue to be run to confirm functionality, and Dry Lab PETase sequences will be tested with both the Biosensor and Selection assay.
+PETase display will be verified using fluorescent FLAG antibodies, since an enzyme that is not displayed on the surface cannot reach the mesh. Both assays will be repeated with colony counts and replicates, a minimum selective sulfadiazine concentration, and colony identity confirmed by sequencing, before Dry Lab PETase sequences are screened with them. Copper release will be quantified by ICP-MS rather than inferred from growth or fluorescence.
