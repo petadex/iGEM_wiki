@@ -1,3 +1,4 @@
+// Thaw check: this comment exists only to test whether pushes are still accepted.
 import fs from "fs"
 import path from "path"
 import process from "process"
