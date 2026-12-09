@@ -406,7 +406,7 @@ const SECTION4_STORY = [
     at: [1695, 69.5, 28],
     mid: true,
     phoneAt: [2040, 4, 92],
-    text: "In the Biosensor assay, successful breakdown of PET activates the expression of GFP, causing cells to glow green.",
+    text: "In the Biosensor assay, breakdown of PET should activate the expression of GFP, causing cells to glow green.",
   },
   {
     hold: 2,
@@ -416,7 +416,16 @@ const SECTION4_STORY = [
     mid: true,
     long: true,
     phoneAt: [2040, 4, 92],
-    text: "In the Selection assay, PET degradation induces the expression of sul1, which confers resistance to the sulfadiazine antibiotic, enabling the growth of colonies on plates coated with sulfadiazine.",
+    text: (
+      <>
+        In the Selection assay, PET degradation should induce sul1, which
+        confers resistance to sulfadiazine, so only cells with an active enzyme
+        grow.
+        <br />
+        We built and characterized both assays this season, and further PETase
+        testing is ongoing.
+      </>
+    ),
   },
   // The Hardware bench: on the wall left of the bioreactor, centred on it
   // (above it on phones).
@@ -4477,16 +4486,14 @@ export function HomeScrollPrototype() {
               >
                 <ForestDatasetMount ref={forestDatasetRef}>
                   <ForestDatasetBody>
-                    Before, the field consisted of roughly 495 known
+                    Before, the field had roughly 495 experimentally validated
                     plastic-degrading enzymes.
                   </ForestDatasetBody>
                 </ForestDatasetMount>
                 <ForestRnalabMount>
                   <ForestDatasetBody>
                     Using Logan, we found <BigFigure>300 million</BigFigure>{" "}
-                    unique candidate enzymes. That&apos;s a{" "}
-                    <BigFigure>600,000-fold increase</BigFigure> in enzyme
-                    diversity.
+                    candidate plastic-degrading enzymes.
                   </ForestDatasetBody>
                 </ForestRnalabMount>
               </ArtBand>
@@ -6657,8 +6664,9 @@ const ForestDatasetBody = styled.p`
 /** Left of the axolotl that pops up by the right edge on arrival. */
 const ForestRnalabMount = styled.div`
   position: absolute;
-  top: 63%;
-  right: 6%;
+  top: 66%;
+  /* Clear of the bunny above and the axolotl's antenna on the right. */
+  right: 10%;
   width: ${artPx(470)};
   box-sizing: border-box;
   text-align: left;
@@ -6674,11 +6682,11 @@ const ForestRnalabMount = styled.div`
     pointer-events: none;
   }
 
-  /* Set smaller than the line before it, so "300 million" stays on one line
-     and the paragraph clears the explorer's backpack. */
+  /* One short sentence, so it is set a little larger than the line before it;
+     "300 million" still fits on one line at this width. */
   @media (min-width: ${PHONE_MAX + 1}px) {
     p {
-      ${artFont(26)}
+      ${artFont(32)}
     }
   }
 
@@ -6702,6 +6710,10 @@ const ForestRnalabMount = styled.div`
     right: 5%;
     width: 90%;
     text-align: center;
+
+    p {
+      font-size: ${phoneSize(0.95)};
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
