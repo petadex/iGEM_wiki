@@ -899,17 +899,17 @@ const AwardsButton = styled.button`
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: ${artPx(12)};
   width: fit-content;
-  margin: 1.5rem auto 0;
+  margin: ${artPx(22)} auto 0;
   align-self: center;
-  padding: 1.25rem 3.2rem;
+  padding: ${artPx(16)} ${artPx(44)};
   border: 0;
   border-radius: 999px;
   background: #ffffff;
   color: #275f61;
   font-family: inherit;
-  font-size: 1.6rem;
+  ${artFont(24)}
   font-weight: 700;
   cursor: pointer;
   pointer-events: auto;
@@ -922,6 +922,18 @@ const AwardsButton = styled.button`
     animation: none;
     transform: translateY(-0.35rem);
     box-shadow: 0 0.6rem 1.7rem rgba(6, 32, 43, 0.3);
+  }
+
+  ${phone} {
+    font-size: ${phoneSize(0.7)};
+    padding: 0.55rem 1.2rem;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
