@@ -1,0 +1,181 @@
+---
+title: "BioSample Metadata Annotations: Methods"
+section: "Dry Lab"
+path: "/dry-lab/model/biosample-annotations/"
+navTitle: "BioSample annotations methods"
+order: 33
+description: "How PlasticDB organisms were joined to BacDive growth tests and NCBI BioSample metadata, what that says about where plastic degraders live and what they tolerate, and how the results surface in the PETadex Organism Atlas."
+owners: ["Dry Lab"]
+updated: "2026-12-08"
+status: "draft"
+---
+
+{/*
+  Methods tier for the Biosample Metadata Annotations subsection of the
+  Model page. Reached only from the Methods link there; not in any menu.
+  Ported from BioSample-Main-Page.md (Amar). Figures and screenshots are
+  hosted under drylab-page/figures/amar-stuff/.
+*/}
+
+## Problem statement
+
+A plastic-degrading enzyme is only useful if its host organism and environment can be matched to an application. PETadex records which organisms act on which polymers, but choosing a candidate also needs its temperature, pH and salinity tolerance, the environment it comes from, and a high-quality genome to study its enzyme. These answers sit in three databases that use different identifiers and vocabularies: PlasticDB (literature), BacDive (reference strains) and NCBI BioSample (genome assembly samples). We ask which metadata describe a candidate reliably, where each kind of metadata comes from, and how far the sources agree. The answer sets the assay conditions for the next design cycle and the minimum record every candidate should carry.
+
+## Methods
+
+**Data.** PlasticDB literature records (932 organisms, 2,535 organism-polymer records) were joined to growth tests parsed from BacDive pages (455 strains, with ranges and optima for temperature, pH and NaCl) and to NCBI BioSample attributes of 646 assembly-linked samples. Sequencing context comes from SRA summaries and Logan best-hit tables. Every statement keeps its source, and counts always report their denominator.
+
+**Environment classes.** Six classes (soil and sediment, plant-associated, animal or human-associated, waste or industrial, marine, freshwater) were assigned by ordered keyword rules over isolation source, habitat, medium, host and sample name. Waste or industrial covers compost, sludge, wastewater, landfill, bioreactors and industrial sites. The evidence source is stored with each class, and agreement between sources was compared with a permutation baseline.
+
+**Statistics and models.** Group differences used Mann-Whitney and Fisher exact tests, and long-read markers were related to closed assemblies by logistic regression with genus-clustered intervals. Growth groups came from Gaussian mixtures, taxonomic signal from mixed models and PERMANOVA, and polymer relationships from Jaccard networks and enrichment tests. Protein assignment, archive depth, predicted polymer links and predicted cold growth were modelled by logistic regression and gradient boosting with genus-held-out cross-validation. Predictions and rankings are model outputs, not measurements, and associations are not causal.
+
+## Results
+
+**Known plastic-degrading organisms.** PlasticDB lists 932 validated organisms across 70 polymers, and 2,490 of its 2,535 records (98%) cite a degradation test. Polyurethane (394 records), LDPE (320), PCL (291), PET (247) and PHB (223) have the most records. Only 527 records (21%) carry an enzyme sequence, from 191 of 247 for PET (77%) to 3 of 320 for LDPE (0.9%) (Figures 1B and 2). The species degrading the most polymers are Aspergillus fumigatus (16), Bacillus pumilus (13) and Aspergillus niger (12) (Figure 2A).
+
+**Temperature, pH and salt.** Documented growth tests identify 187 of 421 strains (44%) that grow at 25°C or below, against 140 found from culture-record text (Figures 1C and 3). 143 strains grow both at 25°C or below and at 37°C or above. 53 of 75 strains (71%) grow at pH 9 or above, and 78 of 155 (50%) at 5% NaCl or above (Figures 1D and 1E). Candidate enzymes should therefore be assayed at 25°C, above pH 7 and with added NaCl.
+
+**Environment and agreement between sources.** Sample fields resolve 413 of 646 BioSamples (64%) to a class, and BacDive and literature labels resolve the rest. Temperature is on only 2.6% of samples, so physiology must be joined from reference databases. BioSample and BacDive give the same class for 94 of 205 organisms (46%; 27% by chance), so each label keeps its source (Figures 1F, 4 and 5).
+
+**Genomes and sequencing.** Closed assemblies are found for 133 of 220 organisms with long-read markers (60.5%) against 156 of 371 without (42.0%; adjusted odds ratio 2.40) (Figure 6). Among 690 organisms with SRA runs, whole-genome sequencing is the most common strategy (79%), and organisms with amplicon runs have fewer closed assemblies (25% against 48%) and fewer protein records (9% against 24%).
+
+**Archive depth.** 690 of 932 organisms (74%) have SRA runs, but one organism holds 47% of all runs and the top ten hold 89% (Gini 0.98). Presence is predicted from metadata with an area under the curve of 0.81 (genera held out), and depth follows literature volume and lineage, not enzyme evidence (Figure 16).
+
+**Physiological groups and protein assignment.** Strains with a temperature range fall into cold-capable (102), mesophilic (124) and warm-tolerant (16) groups that differ by habitat, and the cold-capable group has the lowest protein assignment (24% against 38%) (Figure 8). Each log unit of polymer breadth doubles the odds of an assigned protein (odds ratio 2.0), gradient boosting reaches an area under the curve of 0.67, and the top of the shortlist holds across 5,000 random weightings (Figures 7 and 9).
+
+**Polymer families and taxonomy.** Polymers form three communities (polyolefins with vinyl polymers and PET; aliphatic polyesters; PHA, PCL and polyurethane), and 14 of 25 polymer by habitat cells are enriched (Figure 10). Genus explains 28.8% and isolation environment 14.7% of polymer profile variance, and physiological distance does not track polymer profile (Figures 11 to 13).
+
+**Predictions.** Hidden polymer links are recovered with an area under the curve of 0.81, and the correct polymer is in the top three for 62% of organisms (Figure 14). Cold growth of untested bacteria is predicted with an area under the curve of 0.60 from polymer history and lineage, which is enough to order candidates but not to replace an assay (Figure 15).
+
+**Shortlist.** 27 strains combine growth at 25°C or below, an assigned protein and a closed genome. Pseudomonas aeruginosa, Pseudomonas fluorescens, Kaistella jeonii, Burkholderia cepacia and Pseudomonas pelagia lead in more than half of the weightings.
+
+## Discussion
+
+Measured growth ranges describe candidate organisms better than culture-record strings, and cool, alkaline and moderately saline conditions are tolerated by many reference strains. Assays that use only neutral, low-salt buffer at the temperature of the original isolation would sample a narrow part of that range, so the next design cycle should test 25°C, pH 8 to 9 and added NaCl, starting with the 27 shortlisted strains.
+
+Sample records and strain databases answer different questions. BioSample says where material was collected, with location on 80% of samples, while physiology comes from BacDive, and the join by strain identifier lets a habitat label and growth conditions describe the same organism. Sources agree on environment class for only 46% of organisms, so a merged label would hide real ecological breadth, and PETadex stores each label with its source.
+
+Enzyme-level knowledge is concentrated in PET and aliphatic polyesters, and archive depth reflects research attention more than function, so cold-capable and polyolefin degraders are where new sequencing and assays add the most. Screening panels should span phyla and habitats, and physiology should be screened separately from polymer breadth. Pseudomonas aeruginosa and several other shortlisted strains are clinically relevant, so biosafety review precedes any assay.
+
+The conclusions are bounded. Growth ranges describe organisms and do not give enzyme activity, species-level links between databases are not strain-matched function, and BioSample sampling is concentrated in a few countries. Pair scores and rankings are hypotheses for assay, and odds ratios and other associations are not causal.
+
+## Figures
+
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure01-overview.svg"
+  alt="Known plastic-degrading organisms and the metadata layers joined to them"
+  caption={<><strong>Figure 1.</strong> Known plastic-degrading organisms and the metadata layers joined to them. (A) Data flow from validated PlasticDB literature records through BacDive growth tests to NCBI BioSample records. (B) Share of PlasticDB records per polymer that have an enzyme sequence, with counts. (C) Documented growth temperature range of 421 BacDive strains, one row per strain, with a dashed line at 25°C. (D) Documented growth pH range of 75 strains. (E) Number of tested strains that grow at each temperature, pH and salt condition. (F) Environment class of 646 BioSamples, where waste or industrial means compost, sludge, wastewater, landfill, bioreactors and industrial sites.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure02-known-organisms.svg"
+  alt="Validated plastic-degrading organisms in PlasticDB"
+  caption={<><strong>Figure 2.</strong> Validated plastic-degrading organisms in PlasticDB. (A) The ten species that degrade the most polymers, with record counts. (B) The eight polymers with the most degrading organisms. (C) The five species with the most records that carry an enzyme sequence. (D) The isolation environments of the records.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure03-growth-envelope.svg"
+  alt="Measured growth ranges, optima and tolerance shares for BacDive reference strains"
+  caption={<><strong>Figure 3.</strong> Measured growth ranges, optima and tolerance shares for BacDive reference strains.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure04-biosample-environment.svg"
+  alt="BioSample field coverage, origin and the evidence source behind each environment class"
+  caption={<><strong>Figure 4.</strong> BioSample field coverage, origin and the evidence source behind each environment class.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure05-source-agreement.svg"
+  alt="Environment-class agreement between sources, growth by class and protein attribution by class"
+  caption={<><strong>Figure 5.</strong> Environment-class agreement between sources, growth by class and protein attribution by class.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure06-sequencing-logan.svg"
+  alt="Closed-assembly rates by sequencing marker and type material, and the library origin of Logan candidates"
+  caption={<><strong>Figure 6.</strong> Closed-assembly rates by sequencing marker and type material, and the library origin of Logan candidates.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure07-shortlist.svg"
+  alt="Strains tolerating several conditions and the cold-active shortlist"
+  caption={<><strong>Figure 7.</strong> Strains tolerating several conditions and the cold-active shortlist.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure08-physiological-structure.svg"
+  alt="Temperature groups from a Gaussian mixture, joint temperature and pH structure, and genus-level variance of growth limits"
+  caption={<><strong>Figure 8.</strong> Temperature groups from a Gaussian mixture, joint temperature and pH structure, and genus-level variance of growth limits.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure09-attribution-model.svg"
+  alt="Logistic odds, permutation importance and Beta posteriors for protein assignment, and rank stability of the shortlist"
+  caption={<><strong>Figure 9.</strong> Logistic odds, permutation importance and Beta posteriors for protein assignment, and rank stability of the shortlist.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure10-polymer-network.svg"
+  alt="Polymer overlap network with communities, and habitat enrichment by polymer"
+  caption={<><strong>Figure 10.</strong> Polymer overlap network with communities, and habitat enrichment by polymer.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure11-taxonomy-polymer-profiles.svg"
+  alt="Ordination, variance partitioning, clustering and association rules for polymer profiles"
+  caption={<><strong>Figure 11.</strong> Ordination, variance partitioning, clustering and association rules for polymer profiles.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure12-interpretable-models.svg"
+  alt="SHAP contributions, calibration and empirical-Bayes protein rates"
+  caption={<><strong>Figure 12.</strong> SHAP contributions, calibration and empirical-Bayes protein rates.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure13-physiology-genome-reporting.svg"
+  alt="Trait dependence, genome size, polymer discovery and BioSample reporting depth"
+  caption={<><strong>Figure 13.</strong> Trait dependence, genome size, polymer discovery and BioSample reporting depth.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure14-predicted-polymer-links.svg"
+  alt="Validation of predicted organism and polymer links, and the highest-scoring new pairs"
+  caption={<><strong>Figure 14.</strong> Validation of predicted organism and polymer links, and the highest-scoring new pairs.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure15-predicted-cold-tolerance.svg"
+  alt="Predicted cold growth for bacteria without a measured minimum temperature"
+  caption={<><strong>Figure 15.</strong> Predicted cold growth for bacteria without a measured minimum temperature.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/figure16-sra-archive-analysis.svg"
+  alt="SRA archive depth and BacDive linkage"
+  caption={<><strong>Figure 16.</strong> SRA archive depth and BacDive linkage. (A) Share of all archive runs held by the largest organisms. (B) Observed and predicted archive presence by predicted decile, with genera held out. (C) Ratio of median archive runs for each predictor, with 95% intervals. (D) Closed-assembly rate with and without each sequencing strategy. (E) Protein-record rate by number of evidence layers held. (F) Organisms with high predicted archive presence and five runs or fewer.</>}
+  width="100%"
+/>
+### PETadex website screenshots
+
+The metadata analysed here are the records that the PETadex Organism Atlas shows to researchers.
+
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/screenshot1-petadex-atlas-overview.svg"
+  alt="PETadex Organism Atlas home page with the organism counts and search controls"
+  caption={<><strong>Screenshot 1.</strong> PETadex Organism Atlas home page with the organism counts and search controls.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/screenshot2-petadex-atlas-bacdive-confirmed.svg"
+  alt="PETadex Atlas filtered to confirmed organisms with a BacDive record, listing plastics, SRA runs, genome assembly and BacDive status"
+  caption={<><strong>Screenshot 2.</strong> PETadex Atlas filtered to confirmed organisms with a BacDive record, listing plastics, SRA runs, genome assembly and BacDive status.</>}
+  width="100%"
+/>
+<Figure
+  src="https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/amar-stuff/screenshot3-petadex-organism-detail.svg"
+  alt="PETadex organism detail panel for Amycolatopsis fastidiosa with genome, BacDive physiology and plastic records"
+  caption={<><strong>Screenshot 3.</strong> PETadex organism detail panel for Amycolatopsis fastidiosa with genome, BacDive physiology and plastic records.</>}
+  width="100%"
+/>

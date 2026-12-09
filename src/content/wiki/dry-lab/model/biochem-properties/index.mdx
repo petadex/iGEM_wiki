@@ -1,0 +1,274 @@
+---
+title: "Biochemical Properties: Methods"
+section: "Dry Lab"
+path: "/dry-lab/model/biochem-properties/"
+navTitle: "Biochemical properties methods"
+order: 30
+description: "How six ProtParam properties were precomputed for every PETadex ORF, before and after signal peptide cleavage, and how they compare across fold families, signal classes and NCBI nr."
+owners: ["Dry Lab"]
+updated: "2026-12-08"
+status: "draft"
+---
+
+{/*
+  Methods tier for the Biochemical Properties and Ancestral Reconstruction subsection of the Model page. Reached only from
+  the Methods link there; not in any menu.
+*/}
+
+## 1. Problem Statement
+
+Properties like hydrophobicity, isoelectric point, and stability are useful
+first-pass filters when triaging candidate plastic-degrading enzymes for wet-lab
+validation; for example, prioritising sequences that are predicted stable and
+soluble. It also allows repeated downstream queries and processing for different analytical purposes without recomputation every time.
+
+Building on top of completed SignalP predictions (Teufel et al., 2022) done on the database, approximately 14% of the ORFS within the database possess signal peptides. The biochemical properties of these sequences in both cleaved and uncleaved forms are calculated. The values of the properties of cleaved sequences are more accurate to the characteristics of the mature enzyme, whereas the uncleaved sequences remain potentially insightful as a comparator set and as potential indication into post-translational behaviors that impact expression efficiency.
+
+The goal of this pipeline is to precompute sequence-derived biochemical
+properties for every PETadex catalytic ORF and load them into a queryable
+PostgreSQL table. Properties calculated include: sequence length, molecular weight, isoelectric point, GRAVY index, instability index, and aromaticity.
+
+As a reference for how the database compares with sequences in general, the same properties were also compared against both a sample of randomly-generated nonsencical sequences as well as a similarly-sized subset of NCBI nr (Section 3.7).
+
+## 2. Methods
+
+Biochemical features are computed with
+`Bio.SeqUtils.ProtParam.ProteinAnalysis` (Gasteiger et al., 2005), selected because it computes
+deterministic sequence-derived properties without alignment, structure
+prediction, or trained inference — no GPU and no external database lookups are
+required. The five properties are GRAVY, instability index (Guruprasad et al., 1990) and aromaticity. The ORF sequence is uppercased and stripped of
+terminal stop symbols (`*`) before any slicing or validation.
+
+### 2.1. Pass 1 — full-ORF properties
+
+The first pass streams the ORF
+FASTA record by record and computes the five properties on the full translated
+sequence for every ORF. The pipeline is essentially:
+
+```text
+PETadex ORF FASTA (109 GB, EBS)
+  -> streamed record-by-record
+  -> per-sequence Biopython ProteinAnalysis calculation
+  -> gzip-compressed CSV part files
+  -> manifest/checkpoint JSON
+  -> S3 archive + PostgreSQL COPY load
+```
+
+Output parts are written atomically: each part is written to
+`*.csv.gz.tmp` and renamed to `*.csv.gz` once complete. A `manifest.json`
+checkpoint records progress and status counts after each completed part. Output
+part size is set to 5,000,000 at a time.
+
+### 2.2. Export signal peptide cleavage sites from PostgreSQL
+
+`signalp6_orf_predictions` contains only the ORFs with a predicted
+signal peptide, with `cleavage_pos` giving the residue after which cleavage
+occurs.
+
+### 2.3. Pass 2 — mature (signal-peptide-cleaved) properties
+
+The second pass streams the same
+FASTA and computes the same five properties on the mature sequence, writing a
+row only for ORFs that have a usable cleavage position.
+
+**Cleavage-site lookup.** The TSV from 2.2 is loaded once at startup into two
+parallel NumPy arrays (`orf_id`, sorted; `cleavage_pos`, aligned), rather than a
+Python dict to reduce overhead.
+
+**Mature-sequence slicing.** After cleavage lookup, the target ORFs are uppercased and
+stop-symbol-stripped first. `cleavage_pos` is documented as the residue after which
+cleavage occurs. As in pass 1, parts are written atomically and progress is
+checkpointed.
+
+### 2.4. Analysis methods
+
+**Sequence bases.** Each ORF has a full-ORF basis (the complete translation including any signal peptide) and, where SignalP predicted a usable cleavage site, a mature basis. Plots use a combined basis: one value per ORF, taken from the mature sequence where a signal peptide was removed and from the full sequence otherwise (264,614,829 + 42,522,458 = 307,137,287 ORFs). Except where stated (Section 3.2 and the NCBI comparison in 3.7, which use the full sequence), results use the combined basis.
+
+**Distributions.** Plot aggregates are exact bin counts of each property. Box plots by catalytic fold family show the interquartile range, median, and 5th–95th percentile whiskers; 10 of the largest mutually exclusive families in the database are shown.
+
+**Pair plots.** Figures 5–8 (Section 3.5) are scatterplots of all ORFs in bins on the combined basis, with the secreted subset shown alongside the full database where indicated.
+
+**NCBI nr benchmark.** A random sample of NCBI nr (296,391,663 sequences with a calculated profile, of 707M in nr) was profiled with the same ProtParam calls on the full sequence and compared against all PETadex ORFs. Tail fractions are computed from histogram bins (bin-width resolution).
+
+**Completeness split and negative control.** ORFs are split by `orf_type` into complete (0 or 2) and incomplete (1 or 3) C-termini. The negative control is 10 million random sequences whose lengths follow the PETadex length distribution and whose residues are drawn from Robinson–Robinson background frequencies (Robinson & Robinson, 1991), profiled with the same ProtParam calls.
+
+## 3. Results
+
+Except for 3.2 and 3.7, all data was based on the biochemical property values of sequences with signal peptides cleaved, if applicable.
+
+![Figure 1][fig1]
+
+**Figure 1.** Biochemical properties by catalytic fold family and by sequence set. (A) Box-and-whisker distributions of five properties for all PETadex ORFs (n = 307M), complete C-terminus ORFs (n = 215M), incomplete C-terminus ORFs (n = 87M), ten catalytic fold families, a random sample of NCBI nr (positive control, n = 296M of 707M) and randomly generated sequences (negative control, n = 10M). Box = 25th–75th percentile, line = median, whiskers = 5th–95th percentile, dashed line = median of all PETadex ORFs. Properties are on the full-ORF basis.
+
+### 3.1. Property landscape of the database
+
+![Figure 2][fig2]
+
+**Figure 2.** Distribution of each property across the database.
+Shaded band = central 90% (5th–95th percentile); dashed line = median.
+
+| Property | Median | Mean ± SD |
+|---|---:|---:|
+| Sequence length | 308 aa | 334 ± 195 |
+| Molecular weight | 34.2 kDa | 36.8 ± 21.5 |
+| Isoelectric point | 6.45 | 6.95 ± 1.71 |
+| GRAVY | −0.165 | −0.164 ± 0.202 |
+| Instability index | 37.5 | 37.1 ± 10.0 |
+| Aromaticity | 0.0885 | 0.0878 ± 0.0236 |
+
+The GRAVY score is centred slightly negative and near-symmetric (central 90% from about −0.49 to +0.17). Isoelectric point is bimodal, with modes near pH 5.5 and pH 9 separated by a pronounced trough close to neutrality. Figures 5 and 6 show the trough; it is strongest at low molecular weight. Median instability index is 37.5, just under the conventional threshold of
+40 above which a protein is called unstable (Guruprasad et al., 1990).
+
+### 3.2. Effect of removing the signal peptide
+
+![Figure 3][fig3]
+
+**Figure 3.** Per-ORF value change for the 42,522,234 secreted
+ORFs when computed in cleaved and uncleaved forms. Dashed line = mean.
+
+| Property | Mean shift | % of ORFs shifting negative |
+|---|---:|---:|
+| Sequence length | −31.5 aa | 100% (by construction) |
+| Molecular weight | −3.43 kDa | 100% (by construction) |
+| GRAVY | −0.0807 | 96.6% |
+| Isoelectric point | −0.419 | 86.6% |
+| Instability index | −0.704 | 58.2% |
+| Aromaticity | +0.000267 | 45.2% |
+
+The shift is also route-dependent. For GRAVY:
+
+| Class | Mean ΔGRAVY | n |
+|---|---:|---:|
+| SP (Sec/SPI) | −0.0866 | 32,942,214 |
+| LIPO (Sec/SPII) | −0.0798 | 6,266,837 |
+| TAT (Tat/SPI) | −0.0292 | 2,771,712 |
+| TATLIPO (Tat/SPII) | +0.0074 | 541,261 |
+| PILIN (Sec/SPIII) | +0.0361 | 210 |
+
+Median GRAVY of non-secreted ORFs is −0.165 (full sequence); secreted ORFs have a median of −0.190 before cleavage (a gap of −0.030) and −0.270 after cleavage (a gap of −0.110, about 3.7 times larger).
+
+### 3.3. Properties by catalytic fold family
+
+The distribution of each property by catalytic fold family is shown in Figure 1A.
+
+
+L-amino peptidase is the only family with positive median GRAVY (+0.085), and it is distinctive on three axes at once: most hydrophobic, lowest instability index, and lowest aromaticity. Cytochrome c-like has by far the longest sequences (median near 600 aa against a database median of 308), and oxygenase-like is the only basic family (median pI 8.6, while the other families sit between about pI 6 and 7).
+
+### 3.4. Properties by signal peptide class
+
+![Figure 4][fig4]
+
+**Figure 4.** The distribution of the biochemical properties amongst the secreted ORFs, divided by signal peptide types.
+
+| Class | n | Median GRAVY | IQR |
+|---|---:|---:|---|
+| SP | 32,942,387 | −0.275 | [−0.395, −0.155] |
+| LIPO | 6,266,863 | −0.255 | [−0.345, −0.155] |
+| TAT | 2,771,736 | −0.225 | [−0.385, −0.175] |
+| TATLIPO | 541,262 | −0.185 | [−0.255, −0.185] |
+| PILIN | 210 | +0.055 | [+0.015, +0.105] |
+| **No signal peptide** | **264,614,829** | **−0.165** | [−0.285, −0.035] |
+
+Secreted ORFs are also longer (SP median 367 aa mature, against 297 aa for
+non-secreted) and slightly more acidic.
+
+### 3.5. Property pairs
+
+Pairs of biochemical properties were also graphed together per-ORF to reveal any patterns, and scatters of all ORFs for the full database and the secreted subset are shown.
+
+![Figure 5][fig5]
+
+**Figure 5.** Isoelectric point against molecular weight, which forms the axes a 2D gel
+(isoelectric focusing × SDS-PAGE) separates on.
+
+In the all-ORF panel most ORFs fall between pI 5 and 9.5 at about 20–60 kDa. A pale vertical band near pI 7.5 is visible, strongest at low molecular weight. In the secreted panel the upper-right corner (pI above 10, above 100 kDa) is much sparser than in the all-ORF panel.
+
+![Figure 6][fig6]
+
+**Figure 6.** Hydropathicity against isoelectric point, which forms a promising plane to triage candidates for recombinant expression.
+
+The pale band near pI 7.5–8 runs across the whole GRAVY range in both panels. In both, the densest region is GRAVY −0.5 to 0 at pI 6–9, and the low-GRAVY tail (below −1.0) is made almost entirely of ORFs with pI 4–7. In the secreted panel the centre of mass moves left, to about −0.3 to −0.4 compared with about −0.1 to −0.2 for all ORFs.
+
+![Figure 7][fig7]
+
+**Figure 7.** Hydropathicity against instability index — two ProtParam-derived
+expression-feasibility proxies.
+
+Both panels form one cloud centred near GRAVY −0.3 and an instability index of 35–40. The spread is widest at low GRAVY: below −0.8, instability values reach 60 and above, whereas above +0.3 most ORFs stay between 20 and 55. A small group at GRAVY −1.3 to −1.1 and instability 33–40 stands out in both panels.
+
+![Figure 8][fig8]
+
+**Figure 8.** Instability index against sequence length, which acts as
+a quality check.
+
+Across lengths the core stays near instability 35–40. The lower edge rises with length: negative values appear only below about 100 aa, and the spread narrows as length increases, matching the way instability index is calculated.
+
+### 3.6. Complete vs incomplete C-terminal ORFs
+
+ORFs are split by whether the sequence ends at a stop codon (complete; orf_type 0/2, 215M, 70%) or not (incomplete; orf_type 1/3, 87M, 28%). Figure 1A shows the two groups side by side. The incomplete group has a clearly shorter median length than the complete group, a slightly lower median isoelectric point and a lower median aromaticity. Their GRAVY and instability distributions overlap almost entirely.
+
+### 3.7. Benchmark against NCBI nr
+
+Figure 1A includes a random sample of NCBI nr of similar size (296M of 707M nr sequences; PETadex, 307M). Medians are close (PETadex | NCBI): length 308 | 289 aa, molecular weight 34.2 | 31.8 kDa, pI 6.45 | 6.23, GRAVY −0.165 | −0.194, instability index 37.5 | 37.8, aromaticity 0.0885 | 0.079. The clearest visible difference is spread. The NCBI nr GRAVY whiskers reach about −0.75 and +0.75, whereas PETadex's run from about −0.5 to +0.15. The NCBI nr instability whisker also reaches about 60, against about 53 for PETadex.
+
+## 4. Discussion
+
+### 4.1. Property landscape of the database
+
+These values match the expectation for a corpus of globular soluble enzymes: a strongly hydrophobic (membrane-protein) territory is sparsely populated. Isoelectric point bimodality is usually attributed to proteins being under selection to
+avoid minimum solubility at their working pH. The trough is visible in Figures 5 and 6, though it is strongest at low molecular weight.
+
+### 4.2. Effect of removing the signal peptide
+
+The properties respond in a clear order.
+GRAVY moves almost universally (96.6%) because the signal peptide's defining
+feature is a hydrophobic h-region. pI follows at 86.6% because the n-region
+carries positive charge. Instability index and aromaticity are close to an even split on positive or negative movement, which suggests no general patterns.
+
+SP and LIPO (both signal peptides for the Sec pathway) increase hydrophobicity, whereas the TAT pathway has smaller, more mixed contribution. Secreted proteins are more hydrophilic than non-secreted on both bases; the signal peptide's hydrophobic segment compresses the apparent gap, which is why both the full and mature bases are stored.
+
+### 4.3. Properties by catalytic fold family
+
+Family differences in Figure 1A are mostly in length and isoelectric point, with L-amino peptidase the only family with positive median GRAVY. A limitation is that ProtParam (Gasteiger et al., 2005) computes properties from sequence alone, assuming a fully folded soluble protein with no cofactors or post-translational modification. Several of these families are defined by their cofactors: cupredoxins bind copper and cytochrome c-like proteins bind heme, so their properties may not describe the native enzyme.
+
+### 4.4. Properties by signal peptide class
+
+The ordering within the secreted classes mirrors the ΔGRAVY ordering
+in 3.2: Sec-routed classes sit furthest from the non-secreted median, Tat-routed
+classes closer. Every secretion class except PILIN delivers a more hydrophilic protein than the non-secreted majority.
+
+PILIN is drawn for completeness and is the only class with positive median
+GRAVY but should not be overinterpreted given its very small sample size.
+
+### 4.5. Property pairs
+
+The secreted cloud sitting left of the all-ORF cloud (Figure 6) is the shift from 3.2 seen as a displacement of the whole population. Figure 8 shows the short-sequence edge: negative instability values appear only below about 100 aa, so the instability index is least reliable for short ORFs.
+
+### 4.6. Complete vs incomplete ORFs and controls
+
+Complete and incomplete ORFs are shown separately in Figure 1A. Because incomplete ORFs are much shorter, distributions that pool both groups will be pulled toward short-sequence values. The random control in Figure 1A has a lower median GRAVY (−0.32) than the PETadex database median (−0.165), so the hydrophobicity of PETadex is not what length and residue background alone produce.
+
+### 4.7. Benchmark against NCBI nr
+
+PETadex's GRAVY distribution is narrower than NCBI nr's, with shorter whiskers at both ends (Figure 1A). The NCBI nr sample reaches further into strongly hydrophobic and strongly hydrophilic territory. This fits soluble catalytic domains rather than membrane proteins, and supports PETadex as a database of enzymes, particularly hydrolases (generally soluble, globular proteins).
+
+## References
+
+Gasteiger, E., Hoogland, C., Gattiker, A., Duvaud, S., Wilkins, M. R., Appel, R. D., & Bairoch, A. (2005). Protein identification and analysis tools on the ExPASy server. In J. M. Walker (Ed.), *The Proteomics Protocols Handbook* (pp. 571–607). Humana Press.
+
+Guruprasad, K., Reddy, B. V. B., & Pandit, M. W. (1990). Correlation between stability of a protein and its dipeptide composition: a novel approach for predicting in vivo stability of a protein from its primary sequence. *Protein Engineering*, 4(2), 155–161.
+
+Robinson, A. B., & Robinson, L. R. (1991). Distribution of glutamine and asparagine residues and their near neighbors in peptides and proteins. *Proceedings of the National Academy of Sciences*, 88(20), 8880–8884.
+
+Teufel, F., Almagro Armenteros, J. J., Johansen, A. R., et al. (2022). SignalP 6.0 predicts all five types of signal peptides using protein language models. *Nature Biotechnology*, 40, 1023–1031.
+
+{/* Figure links */}
+
+[fig1]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig1.avif
+[fig2]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig2.avif
+[fig3]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig3.avif
+[fig4]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig4.avif
+[fig5]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig5.avif
+[fig6]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig6.avif
+[fig7]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig7.avif
+[fig8]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/biochem-properties-fig8.avif

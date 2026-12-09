@@ -457,6 +457,8 @@ caption={<><strong>Figure 4.</strong> Known plastic-degrading organisms and the 
 </>}
 />
 
+<MethodsLink href="/dry-lab/model/biosample-annotations/">How PlasticDB, BacDive and NCBI BioSample were joined, how environment classes were assigned, the statistics and models behind each result, and how it all shows up in the PETadex Organism Atlas.</MethodsLink>
+
 ### Biosample Metadata Profiles
 
 {/*
@@ -521,6 +523,8 @@ These results are from the original PETadex. We are repeating the analysis on PE
   caption={<><strong>Figure 5.</strong> <strong>A.</strong> The biological significance of the secretion pathways and signal peptide classes. <strong>B.</strong> ORFs per signal peptide class (log scale). <strong>C.</strong> Percentage of ORFs in each catalytic fold family with a predicted signal peptide; dashed line = database-wide rate (13.85%). <strong>D.</strong> Agreement within clusters at 90, 60 and 30% sequence identity (singletons removed): % of secreted members matching their cluster’s majority signal type and % of all members matching their cluster’s majority signal peptide presence/absence call.</>}
 />
 
+<MethodsLink href="/dry-lab/model/signalp/">How SignalP 6.0 was chosen and run across every ORF on a GPU Spot fleet, how signal classes and cleavage sites are distributed, how well signal type holds within clusters, and how secretion rate varies by fold family.</MethodsLink>
+
 
 ### Domain Annotation
 
@@ -560,6 +564,8 @@ Positive controls from TED were used to evaluate whether the reconstructed pipel
 Despite these limitations, the PETadex pilot dataset produced two putative novel-domain candidates that passed the reconstructed novelty-screening pipeline. Further structural and biological validation is required to establish their novelty and potential functions.
 
 </SideFigure>
+
+<MethodsLink href="/dry-lab/model/novel-domains/">How TED's novelty-discovery pipeline was reconstructed and adapted for PETadex, how it performed on TED's positive controls, and the two putative novel-domain candidates it found.</MethodsLink>
 
 ### Predicted Structures
 
@@ -624,6 +630,8 @@ These results are from the original PETadex. We are repeating the analysis on PE
   caption={<><strong>Figure 9.</strong> <strong>A.</strong> Box-and-whisker distributions of the biochemical properties by catalytic fold family; dashed line = database median. <strong>B.</strong> GRAVY vs instability index for 90% identity cluster representatives (top, all ORFs) and for secreted 90% cluster representatives specifically (bottom, mature sequences). <strong>C.</strong> Property distributions of PETadex and NCBI; medians written as PETadex | NCBI.</>}
 />
 
+<MethodsLink href="/dry-lab/model/biochem-properties/">How the six properties were computed on full and signal-peptide-cleaved sequences, how they differ by fold family and signal class, which properties move together, and how PETadex compares with NCBI nr.</MethodsLink>
+
 ## Activity Data Extraction
 
 {/*
@@ -674,6 +682,8 @@ To isolate experimentally validated enzymes, wet lab assays and plastic degradat
   
 />
 
+
+<MethodsLink href="/dry-lab/model/llm-extraction/">How the literature corpus was gathered and screened, and how the LLM pipeline was built, prompted and validated to pull enzymes, assays and activity data out of the papers.</MethodsLink>
 
 ### Schema Design and Extraction Protocol
 

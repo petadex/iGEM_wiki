@@ -1,0 +1,292 @@
+---
+title: "SignalP 6.0 Signal Peptide Prediction: Methods"
+section: "Dry Lab"
+path: "/dry-lab/model/signalp/"
+navTitle: "SignalP methods"
+order: 29
+description: "How SignalP 6.0 was run across every PETadex ORF on a GPU Spot fleet, and what the predicted signal peptides say about secretion across classes, clusters and fold families."
+owners: ["Dry Lab"]
+updated: "2026-12-08"
+status: "draft"
+---
+
+{/*
+  Methods tier for the Localization and Signal Peptides subsection of the Model page. Reached only from
+  the Methods link there; not in any menu.
+*/}
+
+## 1. Problem Statement
+
+Secreted enzymes are the ones most readily assayed and deployed against
+extracellular plastic substrates. Therefore, knowing which
+PETadex catalytic ORFs are predicted to carry a signal peptide — and
+where the mature protein begins — lets us prioritize candidates for
+expression and activity testing. It also allows downstream biochemical
+analyses operate on a potentially more accurately mature starting point
+for downstream processes like structural predictions or MSAs. Furthermore, the signal peptide classes of sequences provide insight into their potential post-translational behavior and fate, which acts as another viable filter for promising plastic-degrading enzyme candidates with good expression efficiency for wet lab experimentation.
+
+The goal of this pipeline is to predict signal peptides across
+PETadex catalytic ORFs using SignalP 6.0, and to load the results into a
+compact, queryable PostgreSQL table.
+
+![Figure 1][fig1]
+
+**Figure 1.** The five SignalP 6.0 signal classes and how they affect the post-translation fate of enzymes. The Sec pathway exports an unfolded chain that folds after translocation; the Tat pathway 
+exports an already-folded protein (Palmer & Berks, 2012). After SP and TAT cargo is released, proteins with LIPO and
+TATLIPO signal peptides are cleaved at a lipobox cysteine and lipid-anchored to the membrane, while
+PILIN subunits polymerise into a surface pilus. The cleavage position stored in
+`signalp6_orf_predictions` marks the boundary between the removed signal peptide
+and the mature protein.
+
+## 2. Methods
+
+### 2.1. Tool and parameter selection
+
+SignalP 6.0 (Teufel et al., 2022) is the first version based on a protein language model
+(ESM-1b transformer), replacing the HMMER/LSTM architecture of SignalP
+5 with better proven accuracy, and unifies prediction across all signal peptide types in a single
+model.
+
+The two non-default options were selected for the following reasons:
+
+-   `--organism other`: enables prediction of all six secretion classes
+    (SP, LIPO, TAT, TATLIPO, PILIN, OTHER). PETadex ORFs come from a
+    phylogenetically diverse metagenomic corpus, so domain-specific modes (`euk`) would
+    suppress secretion classes that may be present.
+-   Model type `fast`: a single
+    forward pass rather than the `slow` ensemble.
+
+Benchmark for `other` vs `euk` mode was run on 600 randomly sampled
+PETadex ORFs. Cleavage site predictions were identical in both modes;
+the only difference was secretion class assignment, where `euk`
+collapsed everything to SP while `other` correctly resolved a subset
+into LIPO, TAT, and TATLIPO — confirming the mode choice above preserves
+real signal.
+
+Benchmarking for `fast` vs `slow` model was run on the same 600 ORFs. Only 1
+of 600 differed in top predicted class; all others matched exactly on
+both signal type and cleavage site. This was deemed sufficiently accurate given the 6 times faster throughput of the fast model.
+
+### 2.2. Chunk the ORF FASTA corpus
+
+The FASTA corpus is split into fixed-size work units of 10000 sequences. The chunk size keeps individual worker runtimes to roughly 10–20 minutes on GPU, limiting wasted progress on Spot interruption, while remaining large enough to avoid excessive S3 claim overhead relative to compute time per chunk.
+
+The script streams the input file line by line and writes a manifest TSV listing every produced chunk filename.
+Chunks and the manifest are uploaded to an S3 input prefix before the
+fleet starts.
+
+### 2.3. Distribute work across the AWS GPU Spot fleet
+
+Workers run on AWS GPU Spot instances managed by an Auto Scaling Group. Workers operate entirely from instance local storage as scratch.
+
+A claim object written to S3 (created only if absent) prevents two workers from processing the same chunk, and lets
+Spot-interrupted work be safely reclaimed by a replacement instance.
+
+Worker loop per instance:
+
+1.  Read the manifest; skip any chunk with an existing done or claim
+    marker.
+2.  Write a claim marker, download the chunk, and run SignalP6.
+3.  Archive raw outputs into `.tar.gz` and upload it and the log to
+    `chunks/`/`logs/`.
+4.  On success: write a done marker. On failure: write a failed marker.
+5.  Clean local scratch and continue.
+
+### 2.4. Parse SignalP outputs and the PostgreSQL schema
+Archives are parsed and uploaded to PostgreSQL. The table stores only ORFs with a predicted signal peptide (`top_signal`
+1–5) to conserve space.
+
+### 2.5. Downstream analysis methods
+
+The analyses in Section 3 use the table loaded in 2.4.
+
+**Cleavage-position histograms.** These distributions use exact integer `cleavage_pos`
+values.
+
+**Signal type within clusters.** `signalp6_orf_predictions` is joined to `petadex_clustering` on `orf_id` (columns `90pid_enzyme_id`, `60pid_family_id`, `30pid_superfamily_id`). Singleton clusters are excluded throughout. Agreement is measured at the member level: for each cluster of ≥2 members, the majority call is the most common signal type among its secreted members; agreement is the share of members matching it. The same calculation is repeated on the has-a-signal-peptide yes/no assessment across all members of the cluster.
+
+**Secretion rate by catalytic fold family.** `signalp6_orf_predictions` is joined to `petadex_catalytic_domains` (one assigned domain per `orf_id`, so families are mutually exclusive), then to `pazy_hmms` and `component_cath_dictionary` (CATH). Rate = secreted ORFs in family / ORFs in family.
+
+**Signal peptide window.** A signal peptide must fit upstream of the catalytic domain, so the position of the domain matters. `domain_start` is the start of the assigned catalytic domain within the ORF (from `petadex_catalytic_domains`). ORFs that have catalytic sites within its first 15 and 30 amino acids were identified and excluded in turn, and the secretion rate is computed for each group against the full 307,155,746 ORFs (Sections 3.1 and 3.5).
+
+**C-terminal completeness.** `orf_type` separates complete ORFs (0 or 2, stop codon present) from incomplete ORFs (1 or 3, no stop codon, so the C-terminus is truncated).
+
+**Heat maps (Figure 2E–F).** One representative per 90% identity cluster is placed in a bin of GRAVY (0.025 wide) and instability index (1.25 wide). Brightness is log10 of the number of clusters per bin, capped at 10^5. Hue is the share of representatives in the bin that have incomplete C-terminals (blue = 0%, orange = 100%).
+
+## 3. Results
+
+![Figure 2][fig2]
+
+**Figure 2.** Summary of the SignalP 6.0 results. (A) Localization of each signal peptide class: SP and TAT proteins are secreted into the periplasm or extracellular environment, while LIPO, TATLIPO and PILIN are embedded in the inner or outer membrane. (B) Prevalence of signal peptide classes: ORFs per class (log scale). (C) Prevalence of secreted enzymes by catalytic fold family: percentage of ORFs in each family with a predicted signal peptide, for all ORFs and for ORFs with more than 15 or 30 aa before the catalytic domain (family size in parentheses). Dashed line = database-wide rate (13.85%); dotted lines = rates for ORFs with >15 aa (19.17%) and >30 aa (22.19%). (D) Signal peptide consistency within clusters at 90, 60 and 30% identity (clusters of ≥2 members): % of secreted members matching their cluster’s majority signal type (green) and % of all members matching the majority signal peptide presence/absence call (tan). (E, F) GRAVY vs instability index of 90% identity cluster representatives for all clusters (E) and secreted clusters (F). Hue = share of representatives with incomplete C-terminals (blue = 0%, orange = 100%); brightness = number of clusters per bin (log scale; colour key below E).
+
+### 3.1. Corpus-wide secretion rate
+
+![Figure 3][fig3]
+
+**Figure 3.** Share of the catalytic ORF database with a predicted signal peptide.
+
+SignalP 6.0 returned a positive signal-peptide call for 42,532,970 ORFs, consisting of 13.85% of the database. The position of the catalytic domain changes this rate substantially. About 41% of ORFs have their catalytic domain starting within the first 30 aa, and only 1.67% of these carry a signal peptide. Excluding them raises the rate to 22.19%.
+
+| Subset | ORFs | Signal peptide | Rate |
+|---|---:|---:|---:|
+| All ORFs | 307,155,746 | 42,528,504 | 13.85% |
+| Domain start ≤15 aa | 86,375,936 (28.1%) | 204,721 | 0.24% |
+| Domain start >15 aa | 220,779,810 (71.9%) | 42,323,783 | 19.17% |
+| Domain start ≤30 aa | 124,904,776 (40.7%) | 2,084,836 | 1.67% |
+| Domain start >30 aa | 182,250,970 (59.3%) | 40,443,668 | 22.19% |
+
+The figure-level counts (42,528,504 positives) exclude the 4,466 positives without a usable cleavage site (Section 3.2).
+
+### 3.2. Signal class composition and cleavage position
+
+
+![Figure 4][fig4]
+
+**Figure 4.** Left: abundance of each of the five signal peptide classes, log axis.
+Right: cleavage-position distribution per class, each panel on its own y scale.
+
+**Composition.** The five classes are distributed across five orders of
+magnitude:
+
+| Class | Route | ORFs | % of positives |
+|---|---|---:|---:|
+| SP | Sec / SPI | 32,950,956 | 77.47% |
+| LIPO | Sec / SPII | 6,267,658 | 14.74% |
+| TAT | Tat / SPI | 2,772,845 | 6.52% |
+| TATLIPO | Tat / SPII | 541,301 | 1.27% |
+| PILIN | Sec / SPIII | 210 | 0.0005% |
+
+39,218,824 (92.21%) of secreted ORFs route through Sec
+and 3,314,146 (7.79%) through Tat.
+
+Modal cleavage sites are SP 28 aa, LIPO 22 aa, TAT 52 aa,
+TATLIPO 63 aa, PILIN 8 aa. Each panel is scaled to its own counts, not to a shared maximum, since peak heights range from 2,054,424 ORFs (SP at position 28) to 116 (PILIN at position 8).
+
+The TATLIPO modal position is 63 aa, but its median is 41 aa, with the mode sitting at the extreme
+right edge of the distribution.
+
+### 3.3. Signal type within sequence clusters
+
+**Member-level agreement (Figure 2D).** Within clusters of at least two members, the share of secreted members whose signal type matches their cluster's majority type is 98.3% at 90% identity, 94.6% at 60% and 83.1% at 30%. At 90% identity it is flat across cluster-size bins (97.6–98.5%); at 60% it ranges 93.5–96.6%; at 30% it falls from 93.9% (cluster size 2) to 83.0% (201+). For the has-a-signal-peptide yes/no call, agreement across all members is 93.1% / 90.7% / 87.3% (at 90% identity, 91.0–95.7% across size bins).
+
+There are 1,442,826 non-singleton clusters at 90% identity, 317,677 at 60% and 8,791 at 30%.
+
+The row-normalized diagonal (the share of a type's
+ORFs sitting in a cluster whose majority is that same type):
+
+| Type | 90% id | 60% id | 30% id |
+|---|---:|---:|---:|
+| SP | 99.2% | 97.5% | 95.7% |
+| LIPO | 94.2% | 81.2% | 30.9% |
+| TAT | 98.1% | 92.9% | 62.3% |
+| TATLIPO | 92.5% | 82.5% | 21.0% |
+| PILIN | 96.2% | 71.4% | 0.0% |
+
+At 30% identity, only 30.9% of LIPO
+ORFs sit in a LIPO-majority superfamily while 66.8% sit in an SP-majority one.
+TATLIPO behaves similarly, with 50.9% landing in TAT-majority superfamilies
+against 21.0% in its own.
+
+### 3.4. Secretion rate by catalytic fold family
+
+Figure 2C shows the secretion rate for each family at all ORFs and at both cutoffs. Across all ORFs the spread is 38-fold (45.9% to 1.2%). At >30 aa the spread narrows to about 6-fold (53.2% to 8.3%). Four families sit above the database rate and four below at all three levels.
+
+| Fold family | ORFs | All ORFs | >15 aa | >30 aa |
+|---|---:|---:|---:|---:|
+| Cupredoxins — blue copper | 8,766,398 | 45.9% | 51.2% | 53.2% |
+| Trypsin-like | 25,173,131 | 31.0% | 38.0% | 39.9% |
+| Arylesterase * | 4,342,535 | 24.4% | 28.9% | 31.3% |
+| DD-peptidase / beta-lactamase | 68,249,861 | 14.8% | 31.2% | 38.2% |
+| Alpha/Beta Hydrolase | 175,533,373 | 10.6% | 13.2% | 15.1% |
+| Amidase signature | 19,451,440 | 3.4% | 5.3% | 8.6% |
+| Uridase-like * | 1,012,895 | 2.0% | 3.6% | 5.2% |
+| L-amino peptidase / D-ALA esterase-amidase | 4,020,046 | 1.2% | 3.1% | 8.3% |
+
+The largest changes are in DD-peptidase/beta-lactamase (14.8% to 38.2%) and L-amino peptidase (1.2% to 8.3%), as much of their low all-ORF rate comes from domain placement rather than from the enzymes themselves, suggesting they are heavily impacted by fragmentation. Alpha/Beta Hydrolase rises less (10.6% to 15.1%) and stays below the database rate at every cutoff. It is the fold that includes most known PET hydrolases (Yoshida et al., 2016), and it is 57% of the entire corpus, thereby supplying **18,692,466 secreted ORFs, 44% of all secreted ORFs in the figure**, more than any other family. Together the three largest families (Alpha/Beta Hydrolase, DD-peptidase/beta-lactamase, Trypsin-like) account for 86% of secreted ORFs despite none having a top-two rate.
+
+The figure covers 306,549,679 ORFs (99.8% of the database) and 42,444,315 positives (99.8%); the oxygenase-like and cytochrome c-like families (which share a placeholder CATH code; n = 605,307) and cyclase-like (n = 760) are excluded. The full 10-family query reconciles exactly to 307,155,746 ORFs and 42,532,970 positives.
+
+### 3.5. C-terminal completeness and domain start
+
+![Figure 5][fig5]
+
+**Figure 5.** Secretion rate against the start position of the catalytic domain within the ORF, for complete (green) and incomplete C-terminus (tan) ORFs, in 5 aa bins up to 60 aa. Dashed line = 15 aa; dotted line = 30 aa. nr_pazy sequences (no ORF type) are excluded.
+
+Overall, 14.88% of complete ORFs and 10.21% of incomplete ORFs have a predicted signal peptide. Most of the gap comes from where the domain sits. 42.5% of incomplete ORFs (36,963,820 of 87,003,144) have their catalytic domain starting in the first 5 aa, compared with 8.6% of complete ORFs (18,454,422 of 215,429,263). In the 0–15 aa bins both groups are at or below 0.3%. Beyond 30 aa the incomplete ORFs are secreted more often than complete ORFs at the same domain position (15.6% vs 10.6% at 30–35 aa; 41.2% vs 30.8% at 50–55 aa). 
+
+### 3.6. GRAVY vs instability heat maps (Figure 2E–F)
+
+Among 90% identity cluster representatives, 51.9% of typed representatives have an incomplete C-terminus. Among secreted representatives the share falls to 36.3% (661,989 of 1,821,370). In the all-representative map (Figure 2E), the incomplete representatives form an orange band at higher GRAVY and lower instability index (roughly GRAVY 0 to +0.5, instability 20–40). The complete representatives are blue and spread into the low-GRAVY, high-instability corner (GRAVY below −0.3, instability above 60). The secreted map (Figure 2F) lacks most of this corner, and its population contracts into a central range (roughly GRAVY −0.5 to 0, instability 20–50). Because the instability index is unreliable for short sequences, part of the high-instability tail is also a length effect (see the biochemical properties document, Section 4.5).
+
+------------------------------------------------------------------------
+
+## 4. Discussion
+
+### 4.1. Corpus-wide secretion rate
+
+SignalP 6.0 acts as a useful broad filter for a promising subset of enzymes for further analysis and triaging, since a PET-degrading candidate
+that never leaves the cell is not a usable starting point without re-engineering due to the extracellular nature of plastic substrates. The position of the catalytic domain (Section 3.1) gives a more useful denominator. The 13.85% overall rate is pulled down by ORFs whose domain starts within 15 aa, which have almost no room for a signal peptide. Among ORFs with the domain beyond 30 aa the rate is 22.19%, and this is the more representative rate for the secreted fraction. It is probably still a lower bound, since ORFs that lost their N-terminus to fragmentation also sit in this group.
+
+### 4.2. Signal class composition and cleavage position
+
+Tat exports already-folded proteins (Figure 2A; Palmer & Berks, 2012), so a Tat-targeted
+candidate must fold in the cytoplasm before export, whereas Sec has proteins cross
+unfolded and fold outside. At 3.3M ORFs, the Tat set is large enough to be worth
+exploring, but may require a separate wet lab treatment than the Sec set.
+
+The cleavage-length distributions are affected by the signal peptide structural motifs; for example, the two Tat classes carry markedly longer signal
+peptides than their Sec counterparts, consistent with the twin-arginine motif
+adding an extended n-region ahead of the hydrophobic core. They are also likely affected by the average lengths of sequences in the classes.
+
+TATLIPO is bimodal and should not be summarized by its mode.
+
+**Downstream use.** `cleavage_pos` defines where the mature protein begins, and
+is consumed directly by the biochemical-properties pipeline
+(`orf_biochemical_properties`) to compute mature-sequence molecular weight, pI,
+GRAVY, instability index and aromaticity alongside the full-ORF values. Removing
+a signal peptide measurably shifts those properties in the expected direction —
+lower GRAVY and lower pI, since the signal peptide contributes a hydrophobic
+core and a positively charged n-region.
+
+### 4.3. Signal type is conserved within sequence clusters
+
+Joining `signalp6_orf_predictions` to `petadex_clustering` on `orf_id` provides insight into
+whether signal type tracks sequence similarity. It does, and the degree to which
+it stops doing so is itself informative. Signal type was highly consistent within clusters, remaining high even across broad protein families (83.1% of secreted members still match their cluster's majority type at 30% identity).
+
+If signal type were assigned noisily, larger clusters would
+dilute at every threshold. Instead, agreement at 90% identity is flat across cluster size. The residual disagreement is concentrated in signal peptide *presence*: since 90% identity clusters should be similar enough that sequences do not differ in whether they are secreted, the 93.1% agreement on presence is most likely due to missing N-termini from sequence fragmentation (a fragment that has lost its N-terminus loses its signal peptide and is called OTHER while its full-length neighbours are called SP). This makes SignalP a useful quality check on the database: lower-than-expected agreement within a cluster may indicate truncated sequences missing N-termini, and the 13.85% secretion rate is likely a lower bound. 
+
+The row-normalized diagonal at 30% identity is consistent with the lipobox being a local
+C-terminal feature of the signal peptide rather than a property of the mature
+fold: at superfamily distance a lipoprotein and its non-lipidated relative are
+the same enzyme family (LIPO and TATLIPO fall into SP- and TAT-majority superfamilies, respectively).
+
+### 4.4. Secretion rate by catalytic fold family
+
+The span of secretion rate across fold families is the strongest stratification of any variable examined. The ordering is biologically coherent:
+cupredoxins are largely periplasmic and extracellular copper proteins, and
+trypsin-like folds include the secreted proteases, while the amidase-signature
+and peptidase families at the bottom are predominantly cytoplasmic.
+
+It can be noted that rate and yield diverge: Alpha/Beta Hydrolase sits below the database rate yet supplies the most secreted ORFs. Additionally, adding the cutoff changes which families look weak. L-amino peptidase and DD-peptidase/beta-lactamase rise roughly 7-fold and 2.6-fold at >30 aa, so their low all-ORF rates partly reflect domain placement.
+
+### 4.5. Cluster heat maps
+
+The heat maps link signal peptide calls with property values. In the all-representative map, the extreme hydrophobic and low-instability tail is made largely of incomplete ORFs. The biochemical analysis gives 1.0% of incomplete ORFs with GRAVY above +0.5, against 0.03% of complete ORFs, so about 94% of the roughly 0.3% of PETadex ORFs in that range are incomplete. Restricting to secreted clusters removes most of this tail, which supports SignalP as a check on sequence integrity. Because the instability index is unreliable for short sequences, the stable tail is also partly a length effect.
+
+## References
+
+Palmer, T., & Berks, B. C. (2012). The twin-arginine translocation (Tat) protein export pathway. *Nature Reviews Microbiology*, 10(7), 483–496.
+
+Teufel, F., Almagro Armenteros, J. J., Johansen, A. R., et al. (2022). SignalP 6.0 predicts all five types of signal peptides using protein language models. *Nature Biotechnology*, 40, 1023–1031.
+
+Yoshida, S., Hiraga, K., Takehana, T., et al. (2016). A bacterium that degrades and assimilates poly(ethylene terephthalate). *Science*, 351(6278), 1196–1199.
+
+{/* Figure links */}
+
+[fig1]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/signalp-fig1.avif
+[fig2]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/signalp-fig2.avif
+[fig3]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/signalp-fig3.avif
+[fig4]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/signalp-fig4.avif
+[fig5]: https://static.igem.wiki/teams/6187/wiki/drylab-page/figures/angela-stuff/signalp-fig5.avif
