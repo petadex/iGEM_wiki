@@ -6592,7 +6592,10 @@ const ForestDatasetMount = styled.div`
   position: absolute;
   top: 66%;
   left: 8%;
-  width: ${artPx(300)};
+  /* Wide enough to hold "experimentally validated plastic-degrading" in five
+     lines. A sixth line runs under the foliage of the next scene, which is
+     painted over this one. */
+  width: ${artPx(330)};
   box-sizing: border-box;
   pointer-events: none;
   text-align: left;
@@ -6664,7 +6667,9 @@ const ForestDatasetBody = styled.p`
 /** Left of the axolotl that pops up by the right edge on arrival. */
 const ForestRnalabMount = styled.div`
   position: absolute;
-  top: 66%;
+  /* Sits above the explorer's hat: at 66% the shorter copy lands across his
+     face, and at this size it reaches his hand. */
+  top: 61%;
   /* Clear of the bunny above and the axolotl's antenna on the right. */
   right: 10%;
   width: ${artPx(470)};
