@@ -53,17 +53,18 @@ const VIDEOS = [
 ]
 
 const HERO_IMAGES = [
-  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/img-4315.avif", alt: "" },
+  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/new-pics/igemawardwalk.webp", alt: "" },
+  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/new-pics/conference.webp", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-7325.avif", alt: "" },
-  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/img-4307.avif", alt: "" },
+  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/img-4315.avif", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/cachedmedia.avif", alt: "" },
-  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-3176.avif", alt: "" },
+  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/new-pics/mindfuel.webp", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-3813.avif", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-4316.avif", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-5445.avif", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-9279.avif", alt: "" },
   { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/img-4317.avif", alt: "" },
-  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/pxl-20261024-004914598.avif", alt: " " },
+  { src: "https://static.igem.wiki/teams/6187/wiki/awards-popup/carousel-pics/new-pics/vanwebsum.webp", alt: " " },
 ]
 // ───────────────────────────────────────────────────────────────────────────
 
