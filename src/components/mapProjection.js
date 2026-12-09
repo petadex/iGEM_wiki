@@ -1,6 +1,6 @@
 /**
- * Lat/lng → position on the painted homepage world map, shared by the map
- * overlays (LoganMapOverlay, HomeEcosystemMap).
+ * Lat/lng → position on the painted homepage world map, used by the
+ * HomeEcosystemMap overlay.
  */
 
 /**

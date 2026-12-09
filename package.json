@@ -16,8 +16,7 @@
     "build:calendar": "node scripts/build-contribution-weeks.mjs src/data/contributionCalendar/timeline.md src/data/contributionCalendar/contributionWeeks.generated.js --max-bullets=12",
     "check:calendar": "node scripts/check-calendar.mjs",
     "sync:igem": "node scripts/sync-igem.mjs",
-    "validate:content": "node scripts/validate-content.mjs",
-    "export:logan-map": "node scripts/export-logan-map-locations.mjs"
+    "validate:content": "node scripts/validate-content.mjs"
   },
   "dependencies": {
     "@deck.gl/core": "^9.2.11",
