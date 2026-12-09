@@ -12,6 +12,8 @@ import styled, { css, keyframes } from "styled-components"
 import { artFont, artPx, inputCopyCss, phone, phoneSize } from "./artScale.js"
 import { PlateImg } from "./PlateImg.js"
 import { PopupClose } from "./PopupClose.js"
+import { openAwards } from "./AwardsPopup.js"
+import TrophyIcon from "./TrophyIcon.js"
 
 /**
  * The top of the homepage under the logo: the welcome lines, the "Meet the
@@ -453,6 +455,12 @@ export function HomePlaza({ hpAnchorRef }) {
             plastic-degrading enzymes.
           </span>
         </IntroBody>
+
+        <AwardsButton type="button" onClick={openAwards}>
+          <TrophyIcon size="1.8rem" />
+          See our Jamboree awards!
+        </AwardsButton>
+
       </Intro>
 
       <MeetLine>
@@ -880,4 +888,43 @@ const BubbleTeam = styled.span`
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+`
+
+const bob = keyframes`
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-0.35rem); }
+`
+
+const AwardsButton = styled.button`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: fit-content;
+  margin: 1.5rem auto 0;
+  align-self: center;
+  padding: 1.25rem 3.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #275f61;
+  font-family: inherit;
+  font-size: 1.6rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 2;
+  box-shadow: 0 0.4rem 1.2rem rgba(6, 32, 43, 0.2);
+  animation: ${bob} 3s ease-in-out infinite;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+
+  &:hover {
+    animation: none;
+    transform: translateY(-0.35rem);
+    box-shadow: 0 0.6rem 1.7rem rgba(6, 32, 43, 0.3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `

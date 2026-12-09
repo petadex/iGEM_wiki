@@ -48,7 +48,7 @@ const WikiLayout = ({
       <GlobalStyle />
       {!hideLoader && <SiteLoader />}
       {/* Opens itself on a first visit to the home page; the nav's Awards button opens it anywhere. */}
-      <AwardsPopup autoOpen={pagePath === "/"} />
+      <AwardsPopup />
       <SiteWrapper>
 
         {!hideSiteChrome && !hideTopBar && <WikiTopBar sticky />}
